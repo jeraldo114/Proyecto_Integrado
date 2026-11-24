@@ -41,13 +41,35 @@ npm start
 
 Después abre <http://localhost:3000>. La primera vez, la aplicación se arma sola: crea sus bases de datos, sus claves secretas (`.env`) y los datos de demostración.
 
+Para comprobar que quedó bien, abre <http://localhost:3000/api/salud>: tiene que responder `"estado": "ok"` con 7 vehículos en recorrido.
+
+## Configuración
+
+Todo se configura con variables de entorno en el archivo `.env`, que la app crea sola en el primer arranque y que nunca se sube al repositorio. Solo hace falta tocarlo si quieres cambiar algo:
+
+| Variable | Por defecto | Qué controla |
+| --- | --- | --- |
+| `JWT_SECRETO`, `CLAVE_CIFRADO`, `CLAVE_INDICE` | Se generan solas | Firma de sesiones, cifrado del RUT e índice ciego |
+| `PUERTO` | `3000` | Puerto de la aplicación |
+| `NODE_ENV` | `development` | En `production` activa cookies seguras y oculta las cuentas de demostración |
+| `JWT_MINUTOS_ACCESO` / `JWT_DIAS_REFRESH` | `15` / `7` | Duración de la sesión y de su renovación |
+| `BCRYPT_COSTO` | `12` | Costo del hash de contraseñas |
+| `LIMITE_LOGIN_POR_MINUTO` | `5` | Intentos fallidos antes de bloquear la cuenta |
+| `LIMITE_API_POR_MINUTO` | `600` | Solicitudes por minuto e IP |
+| `SIMULADOR_GPS` / `FLOTA_DEMO` | `true` | Simulador de movimiento y los 7 colectivos de demostración |
+| `RETENCION_TELEMETRIA_HORAS` | `2` | Horas que se guarda la ubicación de los conductores |
+| `GEOCERCA_METROS` | `200` | Distancia máxima al trazado antes de avisar al pasajero |
+| `CLAVE_DEMO` | `Colectivo2026` | Contraseña de las cuentas de demostración |
+
+Ojo con `CLAVE_CIFRADO`: si la cambias, los RUT que ya estaban guardados quedan ilegibles y hay que volver a cargar los datos con `npm run seed`.
+
 ## Cuentas para probar
 
 Todas tienen la misma contraseña: `Colectivo2026`
 
 | Rol | Correo | Qué puede hacer |
 | --- | --- | --- |
-| Pasajero | `pasajero@demo.cl` | Ver el mapa en vivo, avisar que está esperando, pagar su pasaje y recargar saldo |
+| Pasajero | `pasajero@demo.cl` | Ver el mapa en vivo, avisar que está esperando, pagar su pasaje, recargar saldo y consultar los recorridos autorizados |
 | Conductor | `conductor@demo.cl` | Iniciar y terminar su turno, informar asientos libres y ver lo que ha recaudado |
 | Sindicato | `admin@demo.cl` | Validar conductores y vehículos, administrar trazados, ver opiniones y auditoría |
 
@@ -62,6 +84,18 @@ Ese mismo comando explica cómo agregar la cuenta a Google Authenticator o Micro
 Para que el mapa no se vea vacío, hay 7 colectivos de demostración que circulan solos. Si quieres volver a los datos iniciales, detén el servidor y ejecuta `npm run seed`.
 
 > Las personas, los RUT y las patentes son inventados. Los trazados usan calles reales de Puente Alto, pero solo como ejemplo.
+
+## Recorridos reales del registro nacional
+
+A pedido de la profesora, la app trae los recorridos de taxi colectivo del **Registro Nacional de Servicios de Transporte Público** (archivo "Transporte Público - Julio 2026.xlsx"): 3.169 recorridos autorizados en las 16 regiones, con 122.904 tramos de calle de ida y de regreso. Se consultan en la pantalla **Recorridos** del pasajero y del sindicato.
+
+Del Excel solo tomamos los datos de las rutas: los nombres, RUT y teléfonos de las personas no se cargan. Si llega una versión nueva del registro, se vuelve a importar así:
+
+```bash
+node scripts/importar-rnt.js "ruta/al/archivo.xlsx"
+```
+
+Eso regenera `src/db/datos/rnt-colectivos.json.gz`. Para que la app lo vuelva a cargar, borra la carpeta `data/` con el servidor detenido y arráncalo de nuevo.
 
 ## La demo en 5 minutos
 
@@ -84,6 +118,7 @@ Abre los tres roles en pestañas distintas del mismo navegador y sigue estos pas
 | N-02 Gestión de cupos | Botones gigantes del conductor y cupos en vivo para el pasajero |
 | N-03 Pago digital | Billetera, pago del pasaje y recaudación del conductor |
 | Control del sindicato | Validación de RUT y patentes, estados y auditoría |
+| Recorridos reales autorizados | Pantalla "Recorridos": los 3.169 recorridos de taxi colectivo del Registro Nacional de Transporte Público (julio 2026), por región, comuna, calle o folio |
 
 ## Cómo sabemos que funciona
 
@@ -107,14 +142,30 @@ npm run test:e2e
 
 | Comando | Qué prueba | Herramienta |
 | --- | --- | --- |
-| `npm test` | 55 pruebas unitarias y 121 de integración: API, bases de datos, seguridad y tiempo real | Node Test Runner y Supertest |
+| `npm test` | 55 pruebas unitarias y 138 de integración: API, bases de datos, seguridad, tiempo real y registro de recorridos | Node Test Runner y Supertest |
 | `npm run test:cobertura` | Lo mismo, con el porcentaje de código cubierto | Cobertura nativa de Node |
 | `npm run test:rendimiento` | 4 escenarios de carga, incluida una hora punta con 10.000 solicitudes simultáneas | autocannon |
-| `npm run test:e2e` | 39 comprobaciones de un recorrido real en el navegador por los tres roles (necesita `npm start` corriendo) | Puppeteer con Chrome o Edge |
+| `npm run test:e2e` | 44 comprobaciones de un recorrido real en el navegador por los tres roles (necesita `npm start` corriendo) | Puppeteer con Chrome o Edge |
 
 Los resultados de la última ejecución están en `docs/pruebas/` y las capturas de pantalla en `docs/capturas/`. Para probar la API a mano hay una colección lista en `docs/pruebas/api-manual.http`.
 
 Las pruebas también nos sirvieron para encontrar errores reales antes de entregar. El que más nos enseñó fue este: al cerrar sesión, la sesión seguía siendo válida durante unos segundos. Lo arreglamos, y ahora hay una prueba que lo comprueba.
+
+## Mantenimiento y si algo falla
+
+| Para… | Haz esto |
+| --- | --- |
+| Volver a los datos iniciales | Detén el servidor y ejecuta `npm run seed` |
+| Respaldar los datos | Detén el servidor y copia la carpeta `data/`, que tiene las dos bases |
+| Revisar dependencias vulnerables | `npm audit`; si hay algo, `npm update` y después `npm test` |
+
+| Si ves esto… | Es porque… | Solución |
+| --- | --- | --- |
+| Un error que menciona `node:sqlite` | Tu Node.js es anterior a la 22.13 | Actualiza Node.js |
+| `EADDRINUSE` al iniciar | Otra copia de la app ya usa el puerto 3000 | Ciérrala o cambia `PUERTO` en `.env` |
+| El mapa sin calles | No hay internet: el fondo del mapa viene de OpenStreetMap | Conéctate a internet |
+| El código del sindicato no funciona | La hora del computador está desfasada (el código depende del reloj) | Sincroniza la hora de Windows y pide un código nuevo |
+| `npm run test:e2e` no encuentra el navegador | No hay Chrome ni Edge instalados | Instala uno de los dos |
 
 ## Cómo está organizado
 
@@ -134,9 +185,9 @@ src/
   db/schema.postgres.sql  El mismo modelo para producción (PostgreSQL)
   db/nosql.js           Colecciones documentales (NeDB en el prototipo, MongoDB en producción)
   db/seed.js            Datos de demostración
+  db/datos/             Trazados de la demo y recorridos del registro nacional (rnt-colectivos.json.gz)
 tests/                  Pruebas unitarias, de integración, de rendimiento y E2E
 docs/                   Evidencia de las pruebas y capturas
-entregables/            Informe final en Word y PDF
 ```
 
 ## Las bases de datos (y por qué son dos)

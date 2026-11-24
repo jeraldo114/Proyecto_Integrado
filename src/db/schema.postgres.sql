@@ -138,6 +138,45 @@ CREATE TABLE refresh_tokens (
 );
 CREATE INDEX idx_refresh_usuario ON refresh_tokens (usuario_id);
 
+-- Registro Nacional de Servicios de Transporte Público (RNT): recorridos de taxi colectivo.
+CREATE TABLE servicios_rnt (
+  id      BIGSERIAL PRIMARY KEY,
+  region  SMALLINT NOT NULL CHECK (region BETWEEN 1 AND 16),
+  folio   INTEGER  NOT NULL CHECK (folio > 0),
+  tipo    TEXT     NOT NULL CHECK (tipo IN ('URBANO', 'RURAL')),
+  linea   VARCHAR(40),
+  flota   INTEGER  CHECK (flota IS NULL OR flota >= 0),
+  UNIQUE (region, folio, tipo)
+);
+
+CREATE TABLE recorridos_rnt (
+  id             BIGSERIAL PRIMARY KEY,
+  servicio_id    BIGINT      NOT NULL REFERENCES servicios_rnt (id) ON DELETE CASCADE,
+  nombre         VARCHAR(120) NOT NULL,
+  tipo_trazado   TEXT        NOT NULL CHECK (tipo_trazado IN ('PRINCIPAL', 'ALTERNATIVO')),
+  origen_nombre  TEXT,
+  origen_comuna  TEXT,
+  destino_nombre TEXT,
+  destino_comuna TEXT,
+  UNIQUE (servicio_id, nombre, tipo_trazado)
+);
+CREATE INDEX idx_recorridos_rnt_origen  ON recorridos_rnt (origen_comuna);
+CREATE INDEX idx_recorridos_rnt_destino ON recorridos_rnt (destino_comuna);
+
+CREATE TABLE calles_rnt (
+  id           BIGSERIAL PRIMARY KEY,
+  recorrido_id BIGINT       NOT NULL REFERENCES recorridos_rnt (id) ON DELETE CASCADE,
+  orden        INTEGER      NOT NULL CHECK (orden > 0),
+  sentido      TEXT         NOT NULL CHECK (sentido IN ('IDA', 'REGRESO')),
+  calle        VARCHAR(120) NOT NULL,
+  calle_busqueda VARCHAR(120) NOT NULL,
+  comuna       TEXT         NOT NULL,
+  UNIQUE (recorrido_id, orden)
+);
+CREATE INDEX idx_calles_rnt_comuna ON calles_rnt (comuna, recorrido_id);
+-- En PostgreSQL la búsqueda por nombre de calle usa un índice de trigramas:
+--   CREATE EXTENSION pg_trgm;  CREATE INDEX idx_calles_rnt_calle ON calles_rnt USING gin (calle_busqueda gin_trgm_ops);
+
 -- ---------------------------------------------------------------------
 -- Base NO ESTRUCTURADA en producción (MongoDB). Equivalencia con NeDB:
 --   db.telemetria_gps.createIndex({ ubicacion: "2dsphere" })            // búsqueda $geoNear

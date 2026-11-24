@@ -210,6 +210,23 @@ try {
   await esperar(4200);
   await captura(p.pagina, '05-pasajero-billetera');
 
+  // Recorridos autorizados del Registro Nacional de Transporte Público (Excel de la docente).
+  await p.pagina.goto(`${URL_APP}/#/recorridos`);
+  comprobar('El pasajero consulta los 77 recorridos autorizados de Puente Alto (registro nacional)', await hayTexto(p.pagina, '77 recorridos encontrados'));
+  await captura(p.pagina, '16-pasajero-recorridos');
+  await p.pagina.type('input[name="calle"]', 'concha y toro');
+  await pulsar(p.pagina, 'button', 'Buscar');
+  const filtrado = await p.pagina
+    .waitForFunction(() => /\d+ recorridos encontrados/.test(document.body.innerText) && !document.body.innerText.includes('77 recorridos encontrados'), { timeout: 6000 })
+    .then(() => true)
+    .catch(() => false);
+  comprobar('La búsqueda por calle deja solo los recorridos que pasan por ella', filtrado);
+  await pulsar(p.pagina, 'button', 'Ver calles');
+  comprobar('El detalle muestra las calles de ida y de regreso en orden', (await hayTexto(p.pagina, 'Ida ·')) && (await hayTexto(p.pagina, 'Regreso ·')));
+  await esperar(300);
+  await captura(p.pagina, '17-pasajero-recorrido-detalle');
+  await p.pagina.keyboard.press('Escape');
+
   // Un pasajero no puede abrir pantallas del sindicato.
   await p.pagina.goto(`${URL_APP}/#/conductores`);
   await esperar(600);
@@ -235,6 +252,10 @@ try {
   await pm.pagina.goto(`${URL_APP}/#/billetera`);
   await hayTexto(pm.pagina, 'Saldo disponible');
   await captura(pm.pagina, 'm7-pasajero-billetera');
+  await pm.pagina.goto(`${URL_APP}/#/recorridos`);
+  await hayTexto(pm.pagina, 'recorridos encontrados');
+  comprobar('Teléfono: la tabla de recorridos se convierte en tarjetas sin desbordarse', await sinDesborde(pm.pagina));
+  await captura(pm.pagina, 'm11-pasajero-recorridos');
 
   const pt = await abrir(TABLET);
   await entrar(pt.pagina, CUENTAS_DEMO.pasajero);
@@ -270,6 +291,7 @@ try {
     ['vehiculos', 'Registrar vehículo', '09-sindicato-vehiculos'],
     ['trazados', 'Nuevo trazado', '10-sindicato-trazados'],
     ['opiniones', 'Opiniones de usuarios', '11-sindicato-opiniones'],
+    ['recorridos', 'Recorridos autorizados', '18-sindicato-registro-rnt'],
     ['auditoria', 'Registro de quién hizo qué', '12-sindicato-auditoria'],
   ]) {
     await a.pagina.goto(`${URL_APP}/#/${ruta}`);

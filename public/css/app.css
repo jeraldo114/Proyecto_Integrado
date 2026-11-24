@@ -1349,3 +1349,31 @@ dialog.modal::backdrop {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ---------------------------------------------------------------- Recorridos autorizados (RNT) */
+.filtros-rnt {
+  display: grid;
+  gap: var(--e3);
+}
+
+@media (min-width: 700px) {
+  .filtros-rnt {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.calles-rnt {
+  margin: 0;
+  padding-left: 1.6em;
+  max-height: 22rem;
+  overflow-y: auto;
+}
+
+.calles-rnt li {
+  padding: var(--e1) 0;
+  border-bottom: 1px solid var(--borde);
+}
+
+.calles-rnt li span {
+  display: block;
+}

@@ -137,3 +137,47 @@ CREATE TABLE IF NOT EXISTS refresh_tokens (
   creado_en   TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
 );
 CREATE INDEX IF NOT EXISTS idx_refresh_usuario ON refresh_tokens (usuario_id);
+
+-- ============================================================================
+-- Registro Nacional de Servicios de Transporte Público (RNT), corte julio 2026.
+-- Recorridos de taxi colectivo autorizados en todo el país, importados con
+-- scripts/importar-rnt.js. Solo datos del servicio: ningún dato personal.
+-- Tres tablas en 3FN: la línea y la flota dependen del servicio (no del recorrido)
+-- y cada calle depende de su recorrido y su orden.
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS servicios_rnt (
+  id      INTEGER PRIMARY KEY AUTOINCREMENT,
+  region  INTEGER NOT NULL CHECK (region BETWEEN 1 AND 16),
+  folio   INTEGER NOT NULL CHECK (folio > 0),
+  tipo    TEXT    NOT NULL CHECK (tipo IN ('URBANO', 'RURAL')),
+  linea   TEXT    CHECK (linea IS NULL OR length(linea) BETWEEN 1 AND 40),
+  flota   INTEGER CHECK (flota IS NULL OR flota >= 0),
+  UNIQUE (region, folio, tipo)
+);
+
+CREATE TABLE IF NOT EXISTS recorridos_rnt (
+  id             INTEGER PRIMARY KEY AUTOINCREMENT,
+  servicio_id    INTEGER NOT NULL REFERENCES servicios_rnt (id) ON DELETE CASCADE,
+  nombre         TEXT    NOT NULL CHECK (length(nombre) BETWEEN 1 AND 120),
+  tipo_trazado   TEXT    NOT NULL CHECK (tipo_trazado IN ('PRINCIPAL', 'ALTERNATIVO')),
+  origen_nombre  TEXT,   -- 5 recorridos del registro no informan origen ni destino: quedan nulos
+  origen_comuna  TEXT,
+  destino_nombre TEXT,
+  destino_comuna TEXT,
+  UNIQUE (servicio_id, nombre, tipo_trazado)
+);
+CREATE INDEX IF NOT EXISTS idx_recorridos_rnt_origen  ON recorridos_rnt (origen_comuna);
+CREATE INDEX IF NOT EXISTS idx_recorridos_rnt_destino ON recorridos_rnt (destino_comuna);
+
+CREATE TABLE IF NOT EXISTS calles_rnt (
+  id           INTEGER PRIMARY KEY AUTOINCREMENT,
+  recorrido_id INTEGER NOT NULL REFERENCES recorridos_rnt (id) ON DELETE CASCADE,
+  orden        INTEGER NOT NULL CHECK (orden > 0),
+  sentido      TEXT    NOT NULL CHECK (sentido IN ('IDA', 'REGRESO')),
+  calle        TEXT    NOT NULL CHECK (length(calle) BETWEEN 1 AND 120),
+  calle_busqueda TEXT  NOT NULL, -- la calle en mayúsculas y sin tildes: "jose" encuentra "JOSÉ"
+  comuna       TEXT    NOT NULL,
+  UNIQUE (recorrido_id, orden)
+);
+-- "¿Qué recorridos pasan por esta comuna?" sin recorrer las 122.904 filas.
+CREATE INDEX IF NOT EXISTS idx_calles_rnt_comuna ON calles_rnt (comuna, recorrido_id);

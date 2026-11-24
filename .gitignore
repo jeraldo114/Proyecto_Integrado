@@ -12,3 +12,6 @@ data/
 Thumbs.db
 *.log
 .claude/
+
+# Informe y presentación exportados: se entregan aparte, no son parte del código
+entregables/

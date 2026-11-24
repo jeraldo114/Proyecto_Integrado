@@ -9,6 +9,7 @@ import { rutasAuth } from './routes/auth.js';
 import { rutasTrazados } from './routes/trazados.js';
 import { rutasSindicato } from './routes/sindicato.js';
 import { rutasOperacion } from './routes/operacion.js';
+import { rutasRnt } from './routes/rnt.js';
 import * as flota from './services/flota.js';
 
 export function crearApp() {
@@ -62,6 +63,7 @@ export function crearApp() {
   api.use('/auth', rutasAuth);
   api.use('/trazados', rutasTrazados);
   api.use('/sindicato', rutasSindicato);
+  api.use('/rnt', rutasRnt);
   api.use('/', rutasOperacion);
   api.use(rutaNoEncontrada);
   app.use('/api', api);

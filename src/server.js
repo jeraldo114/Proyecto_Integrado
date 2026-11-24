@@ -9,6 +9,7 @@ import { iniciarTiempoReal } from './services/tiempoReal.js';
 import { iniciarSimulador } from './services/simulador.js';
 import { restaurarTurnosAbiertos } from './services/turnos.js';
 import { purgarVencidos } from './services/sesiones.js';
+import { cargarRnt, rntCargado } from './services/rnt.js';
 
 await nosqlLista;
 
@@ -16,6 +17,12 @@ await nosqlLista;
 if (sql('SELECT COUNT(*) AS n FROM usuarios').get().n === 0) {
   console.log('Base de datos vacía: cargando datos de demostración...');
   await sembrar();
+}
+
+// Recorridos autorizados del Registro Nacional de Transporte Público (se cargan una sola vez).
+if (!rntCargado()) {
+  const rnt = cargarRnt();
+  console.log(`Registro nacional cargado: ${rnt.recorridos} recorridos de taxi colectivo y ${rnt.tramos} tramos de calle.`);
 }
 
 const app = crearApp();

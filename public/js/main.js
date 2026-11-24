@@ -6,6 +6,7 @@ import { vistaMapa, vistaBilletera } from './vistas/pasajero.js';
 import { vistaTurno, vistaRecaudacion } from './vistas/conductor.js';
 import { vistaResumen, vistaConductores, vistaVehiculos, vistaTrazados, vistaOpiniones, vistaAuditoria } from './vistas/sindicato.js';
 import { abrirOpinion, vistaGuiaEstilo } from './vistas/comunes.js';
+import { vistaRecorridos } from './vistas/recorridos.js';
 
 const raiz = document.getElementById('raiz');
 
@@ -14,6 +15,7 @@ const MENUS = {
   pasajero: [
     { ruta: '#/mapa', nombre: 'Mapa', icono: 'mapa', vista: vistaMapa },
     { ruta: '#/billetera', nombre: 'Billetera', icono: 'billetera', vista: vistaBilletera },
+    { ruta: '#/recorridos', nombre: 'Recorridos', icono: 'ruta', vista: vistaRecorridos },
   ],
   conductor: [
     { ruta: '#/turno', nombre: 'Mi turno', icono: 'volante', vista: vistaTurno },
@@ -24,6 +26,7 @@ const MENUS = {
     { ruta: '#/conductores', nombre: 'Conductores', icono: 'personas', vista: vistaConductores },
     { ruta: '#/vehiculos', nombre: 'Vehículos', icono: 'auto', vista: vistaVehiculos },
     { ruta: '#/trazados', nombre: 'Trazados', icono: 'ruta', vista: vistaTrazados },
+    { ruta: '#/recorridos', nombre: 'Registro RNT', icono: 'mapa', vista: vistaRecorridos },
     { ruta: '#/opiniones', nombre: 'Opiniones', icono: 'opinion', vista: vistaOpiniones },
     { ruta: '#/auditoria', nombre: 'Auditoría', icono: 'escudo', vista: vistaAuditoria },
   ],

@@ -1,4 +1,3 @@
-
 Acceso y seguridad
   ✔ La pantalla de acceso carga
   ✔ Una contraseña incorrecta muestra un mensaje claro y no entra
@@ -11,7 +10,7 @@ Conductor (teléfono, tema oscuro)
 Pasajero (escritorio)
   ✔ El pasajero ve el mapa con colectivos en vivo
   ✔ El colectivo del conductor aparece con "2 asientos" (HU-01 / HU-02)
-  ✔ Un cambio de cupos llega a la pantalla del pasajero en menos de 3 s (25 ms)
+  ✔ Un cambio de cupos llega a la pantalla del pasajero en menos de 3 s (33 ms)
   ✔ El pasajero paga el pasaje desde su billetera
   ✔ El conductor recibe el aviso del pago al instante
   ✔ El pasajero avisa que espera en su paradero
@@ -24,11 +23,15 @@ Pasajero (escritorio)
   ✔ Fuera del trazado, la app indica la distancia y hacia dónde caminar (HU-01)
   ✔ La billetera muestra saldo y movimientos
   ✔ La recarga (simulada) actualiza el saldo
+  ✔ El pasajero consulta los 77 recorridos autorizados de Puente Alto (registro nacional)
+  ✔ La búsqueda por calle deja solo los recorridos que pasan por ella
+  ✔ El detalle muestra las calles de ida y de regreso en orden
   ✔ Un pasajero que intenta abrir el panel del sindicato vuelve a su mapa
   ✔ El conductor ve su recaudación del día
 
 Adaptabilidad (teléfono y tablet)
   ✔ Teléfono (390 px): el mapa del pasajero no se desborda a lo ancho
+  ✔ Teléfono: la tabla de recorridos se convierte en tarjetas sin desbordarse
   ✔ Tablet (820 px): el mapa del pasajero no se desborda a lo ancho
   ✔ Tablet en el tablero del auto: los botones de cupos siguen ocupando la pantalla
 
@@ -40,6 +43,7 @@ Sindicato (administrador con verificación en dos pasos)
   ✔ El sindicato abre "vehiculos"
   ✔ El sindicato abre "trazados"
   ✔ El sindicato abre "opiniones"
+  ✔ El sindicato abre "recorridos"
   ✔ El sindicato abre "auditoria"
   ✔ La auditoría registró el intento fallido y los inicios de sesión
   ✔ El formulario rechaza un RUT con dígito verificador incorrecto
@@ -50,4 +54,4 @@ Fin de turno (privacidad laboral)
   ✔ Al terminar el turno el colectivo desaparece del mapa de los pasajeros
   ✔ Ninguna pantalla produjo errores de JavaScript ni bloqueos de la política de contenido (CSP)
 
-39 de 39 comprobaciones correctas. Capturas en docs/capturas/
+44 de 44 comprobaciones correctas. Capturas en docs/capturas/
