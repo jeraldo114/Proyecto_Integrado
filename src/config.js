@@ -13,6 +13,9 @@ const rutaEnv = join(RAIZ, '.env');
 
 function asegurarEnv() {
   if (process.env.NODE_ENV === 'test') return; // las pruebas definen su propio entorno
+  // En producción las claves vienen de la configuración del servidor (Azure App Service), nunca
+  // de un archivo generado: si se regeneraran en cada despliegue, los RUT cifrados quedarían ilegibles.
+  if (process.env.NODE_ENV === 'production' && !existsSync(rutaEnv)) return;
   if (!existsSync(rutaEnv)) {
     const contenido = [
       '# Generado automáticamente en el primer arranque. No subir a un repositorio.',
@@ -54,8 +57,20 @@ export const config = {
   entorno: process.env.NODE_ENV ?? 'development',
   esPrueba,
   esProduccion,
-  puerto: entero('PUERTO', 3000),
+  puerto: entero('PORT', entero('PUERTO', 3000)), // Azure App Service entrega el puerto en PORT y manda sobre PUERTO
   dirDatos: process.env.DIR_DATOS ?? join(RAIZ, 'data'),
+
+  // Base relacional: con DATABASE_URL se usa PostgreSQL (nube); sin ella, SQLite local.
+  baseDatos: {
+    url: process.env.DATABASE_URL ?? '',
+    ssl: booleano('DATABASE_SSL', true),
+    conexiones: entero('DATABASE_CONEXIONES', 10),
+  },
+  // Base documental: con MONGODB_URI se usa MongoDB (nube); sin ella, NeDB local.
+  mongo: {
+    uri: process.env.MONGODB_URI ?? '',
+    base: process.env.MONGODB_BASE ?? 'conatacoch',
+  },
 
   jwt: {
     secreto: secreto('JWT_SECRETO', 32),
@@ -82,10 +97,11 @@ export const config = {
 
   tiempoReal: {
     intervaloMs: entero('SIMULADOR_INTERVALO_MS', 2000),
-    simulador: booleano('SIMULADOR_GPS', !esPrueba),
-    flotaDemo: booleano('FLOTA_DEMO', !esPrueba),
-    // Prototipo: 2 horas (la base documental embebida vive en memoria). Producción: 24 horas.
-    retencionTelemetriaHoras: entero('RETENCION_TELEMETRIA_HORAS', 2),
+    // En producción no hay simulaciones: el GPS viene del teléfono del conductor.
+    simulador: booleano('SIMULADOR_GPS', !esPrueba && !esProduccion),
+    flotaDemo: booleano('FLOTA_DEMO', !esPrueba && !esProduccion),
+    // Desarrollo: 2 horas (la base documental embebida vive en memoria). Producción: 24 horas.
+    retencionTelemetriaHoras: entero('RETENCION_TELEMETRIA_HORAS', esProduccion ? 24 : 2),
     minutosAlertaParada: 10,
   },
 

@@ -278,7 +278,7 @@ try {
   await a.pagina.type('input[name="codigo"]', '000000');
   await a.pagina.keyboard.press('Enter');
   comprobar('Un código incorrecto se rechaza', await hayTexto(a.pagina, 'Código incorrecto'));
-  const { mfa_secreto } = sql('SELECT mfa_secreto FROM usuarios WHERE email = ?').get(CUENTAS_DEMO.admin);
+  const { mfa_secreto } = await sql('SELECT mfa_secreto FROM usuarios WHERE email = ?').get(CUENTAS_DEMO.admin);
   await a.pagina.evaluate(() => (document.querySelector('input[name="codigo"]').value = ''));
   await a.pagina.type('input[name="codigo"]', totp(descifrar(mfa_secreto)));
   await a.pagina.keyboard.press('Enter');

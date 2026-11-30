@@ -1,0 +1,54 @@
+# Integración continua: en cada cambio subido a GitHub se corren todas las pruebas,
+# primero con las bases locales y después contra PostgreSQL y MongoDB reales.
+name: Pruebas
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  pruebas-locales:
+    name: Unitarias e integración (SQLite + NeDB)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run test:cobertura
+      - run: npm audit --audit-level=high --omit=dev
+
+  pruebas-motores-reales:
+    name: Integración (PostgreSQL 17 + MongoDB 8)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: conatacoch
+          POSTGRES_PASSWORD: solo-ci
+          POSTGRES_DB: conatacoch_pruebas
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U conatacoch" --health-interval 5s --health-timeout 5s --health-retries 10
+      mongo:
+        image: mongo:8
+        ports: ['27017:27017']
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.runCommand({ ping: 1 })'" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgres://conatacoch:solo-ci@localhost:5432/conatacoch_pruebas
+      DATABASE_SSL: 'false'
+      MONGODB_URI: mongodb://localhost:27017
+      MONGODB_BASE: conatacoch_pruebas
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run test:integracion

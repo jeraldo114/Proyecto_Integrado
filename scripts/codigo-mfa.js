@@ -4,12 +4,12 @@
  *
  *   npm run mfa
  */
-import { sql } from '../src/db/sql.js';
+import { sql, cerrarSql } from '../src/db/sql.js';
 import { descifrar } from '../src/lib/cifrado.js';
 import { totp, uriOtpauth } from '../src/lib/totp.js';
 
 const correo = process.argv[2] ?? 'admin@demo.cl';
-const usuario = sql('SELECT email, mfa_secreto FROM usuarios WHERE email = ?').get(correo);
+const usuario = await sql('SELECT email, mfa_secreto FROM usuarios WHERE email = ?').get(correo);
 
 if (!usuario?.mfa_secreto) {
   console.error(`No hay una cuenta con segundo factor para ${correo}. ¿Ya iniciaste el servidor una vez (npm start)?`);
@@ -25,4 +25,5 @@ console.log('');
 console.log('  Para usar una app autenticadora (Google/Microsoft Authenticator), agrega esta cuenta:');
 console.log(`  ${uriOtpauth(secreto, usuario.email)}`);
 console.log('');
+await cerrarSql();
 process.exit(0);

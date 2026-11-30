@@ -46,6 +46,8 @@ export async function vistaTurno(vista) {
   reemplazar(vista, contenedor);
 
   let estado = await api.get('/turno');
+  // En producción no hay simulador: la posición viene siempre del GPS del teléfono.
+  const gpsReal = !(await api.salud().catch(() => ({ modo_demo: true }))).modo_demo;
   let cuposMostrados = estado.turno?.cupos_disponibles ?? null;
   let avisos = [];
   let reconocimiento = null;
@@ -178,7 +180,7 @@ export async function vistaTurno(vista) {
     pintar();
   }
 
-  // ---- GPS real del teléfono (en la demo, la posición la mueve el simulador) ----
+  // ---- GPS real del teléfono (en desarrollo, la posición la puede mover el simulador) ----
   function alternarGps() {
     if (gps !== null) {
       navigator.geolocation.clearWatch(gps);
@@ -198,7 +200,7 @@ export async function vistaTurno(vista) {
         }
       },
       () => {
-        flotante('No pudimos leer el GPS del teléfono.', 'error');
+        flotante(gpsReal ? 'Activa la ubicación del teléfono: sin ella no apareces en el mapa.' : 'No pudimos leer el GPS del teléfono.', 'error', 8000);
         gps = null;
         pintar();
       },
@@ -212,10 +214,11 @@ export async function vistaTurno(vista) {
   async function iniciar(boton) {
     await conBoton(boton, async () => {
       try {
-        estado = await api.post('/turno/iniciar', { origen: 'simulado' });
+        estado = await api.post('/turno/iniciar', { origen: gpsReal ? 'gps' : 'simulado' });
         cuposMostrados = estado.turno.cupos_disponibles;
         decir('Turno iniciado. Buen viaje');
         cargarAvisos();
+        if (gpsReal && gps === null) alternarGps();
       } catch (error) {
         flotante(error.message, 'error');
       }
@@ -262,7 +265,7 @@ export async function vistaTurno(vista) {
     piezas.voz.setAttribute('aria-pressed', String(vozActiva));
     piezas.vozTexto.textContent = vozActiva ? 'Voz activada' : 'Activar voz';
     piezas.gps.setAttribute('aria-pressed', String(gps !== null));
-    piezas.gpsTexto.textContent = gps !== null ? 'GPS del teléfono' : 'GPS simulado';
+    piezas.gpsTexto.textContent = gps !== null ? 'GPS del teléfono' : gpsReal ? 'Activar GPS' : 'GPS simulado';
     pintarAvisos();
   }
 
@@ -362,6 +365,7 @@ export async function vistaTurno(vista) {
 
   pintar();
   if (estado.turno) cargarAvisos();
+  if (gpsReal && estado.turno && gps === null) alternarGps(); // turno abierto al volver a la app
 
   return () => {
     canal.cerrar();

@@ -44,11 +44,11 @@ describe('Conductores', () => {
     assert.ok(await entrar(app, 'mario@ejemplo.cl', res.body.contrasena_temporal));
   });
 
-  test('el RUT se guarda cifrado (AES-256) y con índice ciego: no aparece en claro en la base', () => {
-    const fila = sql('SELECT rut_cifrado, rut_indice FROM usuarios WHERE id = ?').get(nuevo.id);
+  test('el RUT se guarda cifrado (AES-256) y con índice ciego: no aparece en claro en la base', async () => {
+    const fila = (await sql('SELECT rut_cifrado, rut_indice FROM usuarios WHERE id = ?').get(nuevo.id));
     assert.match(fila.rut_cifrado, /^v1\./);
     assert.match(fila.rut_indice, /^[0-9a-f]{64}$/);
-    const todo = JSON.stringify(sql('SELECT * FROM usuarios').all());
+    const todo = JSON.stringify((await sql('SELECT * FROM usuarios').all()));
     assert.ok(!todo.includes('15555555'), 'ningún campo contiene el RUT legible');
   });
 
@@ -84,9 +84,9 @@ describe('Conductores', () => {
 
   test('un conductor sin historial se puede eliminar; uno con turnos solo se suspende (409)', async () => {
     assert.equal((await admin.delete(`/sindicato/conductores/${nuevo.id}`)).status, 204);
-    assert.equal(sql('SELECT COUNT(*) AS n FROM usuarios WHERE id = ?').get(nuevo.id).n, 0);
-    assert.equal(sql('SELECT COUNT(*) AS n FROM billeteras WHERE usuario_id = ?').get(nuevo.id).n, 0, 'su billetera se elimina en cascada');
-    const conHistorial = await admin.delete(`/sindicato/conductores/${idDe(CUENTAS_DEMO.conductor)}`);
+    assert.equal((await sql('SELECT COUNT(*) AS n FROM usuarios WHERE id = ?').get(nuevo.id)).n, 0);
+    assert.equal((await sql('SELECT COUNT(*) AS n FROM billeteras WHERE usuario_id = ?').get(nuevo.id)).n, 0, 'su billetera se elimina en cascada');
+    const conHistorial = await admin.delete(`/sindicato/conductores/${(await idDe(CUENTAS_DEMO.conductor))}`);
     assert.equal(conHistorial.status, 409);
   });
 });
@@ -126,7 +126,7 @@ describe('Vehículos', () => {
     assert.equal(ocupado.status, 409);
     assert.equal(ocupado.body.error.codigo, 'conductor_ocupado');
     assert.equal((await admin.post('/sindicato/vehiculos', { ...base, patente: 'CCDL34', trazado_id: 999 })).status, 404);
-    assert.equal((await admin.post('/sindicato/vehiculos', { ...base, patente: 'CCDL34', conductor_id: idDe(CUENTAS_DEMO.pasajero) })).status, 404, 'un pasajero no puede ser conductor');
+    assert.equal((await admin.post('/sindicato/vehiculos', { ...base, patente: 'CCDL34', conductor_id: (await idDe(CUENTAS_DEMO.pasajero)) })).status, 404, 'un pasajero no puede ser conductor');
   });
 
   test('mientras el vehículo no esté validado, su conductor no puede iniciar turno', async () => {
@@ -147,7 +147,7 @@ describe('Vehículos', () => {
 
     await admin.patch(`/sindicato/vehiculos/${vehiculo.id}/estado`, { estado: 'suspendido' });
     assert.equal((await pasajero.get('/trazados/1/flota')).body.vehiculos.filter((v) => v.patente === 'BBCL12').length, 0);
-    assert.equal(sql('SELECT COUNT(*) AS n FROM turnos WHERE vehiculo_id = ? AND fin IS NULL').get(vehiculo.id).n, 0);
+    assert.equal((await sql('SELECT COUNT(*) AS n FROM turnos WHERE vehiculo_id = ? AND fin IS NULL').get(vehiculo.id)).n, 0);
   });
 
   test('suspender a un conductor cierra sus sesiones y le quita el acceso al instante', async () => {
@@ -155,7 +155,7 @@ describe('Vehículos', () => {
     assert.equal((await cliente(app, token).get('/turno')).status, 200);
     await admin.patch(`/sindicato/conductores/${conductorNuevo.id}/estado`, { estado: 'suspendido' });
     assert.equal((await cliente(app, token).get('/turno')).status, 403);
-    assert.equal(sql('SELECT COUNT(*) AS n FROM refresh_tokens WHERE usuario_id = ? AND revocado_en IS NULL').get(conductorNuevo.id).n, 0);
+    assert.equal((await sql('SELECT COUNT(*) AS n FROM refresh_tokens WHERE usuario_id = ? AND revocado_en IS NULL').get(conductorNuevo.id)).n, 0);
   });
 
   test('edita un vehículo y lista la flota', async () => {
@@ -207,15 +207,15 @@ describe('Trazados', () => {
 
   test('un trazado sin vehículos se elimina (con sus puntos y paraderos en cascada)', async () => {
     assert.equal((await admin.delete(`/trazados/${creado.id}`)).status, 204);
-    assert.equal(sql('SELECT COUNT(*) AS n FROM puntos_trazado WHERE trazado_id = ?').get(creado.id).n, 0);
-    assert.equal(sql('SELECT COUNT(*) AS n FROM paraderos WHERE trazado_id = ?').get(creado.id).n, 0);
+    assert.equal((await sql('SELECT COUNT(*) AS n FROM puntos_trazado WHERE trazado_id = ?').get(creado.id)).n, 0);
+    assert.equal((await sql('SELECT COUNT(*) AS n FROM paraderos WHERE trazado_id = ?').get(creado.id)).n, 0);
   });
 
   test('un trazado con vehículos NO se puede eliminar (integridad referencial, 409)', async () => {
     const res = await admin.delete('/trazados/1');
     assert.equal(res.status, 409);
-    assert.throws(() => sql('DELETE FROM trazados WHERE id = 1').run(), /constraint/i, 'la base también lo impide');
-    assert.throws(() => sql("INSERT INTO vehiculos (patente, marca, modelo, anio, trazado_id) VALUES ('ZZZZ99', 'X', 'Y', 2020, 9999)").run(), /constraint/i);
+    await assert.rejects(async () => sql('DELETE FROM trazados WHERE id = 1').run(), /constraint/i, 'la base también lo impide');
+    await assert.rejects(async () => sql("INSERT INTO vehiculos (patente, marca, modelo, anio, trazado_id) VALUES ('ZZZZ99', 'X', 'Y', 2020, 9999)").run(), /constraint/i);
   });
 });
 

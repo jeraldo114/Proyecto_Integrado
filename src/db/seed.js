@@ -7,11 +7,11 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { db, sql } from './sql.js';
+import { sql, vaciarTablasOperativas } from './sql.js';
 import { alertasParada, auditoria, nosqlLista, retroalimentacion, telemetria } from './nosql.js';
 import { digitoVerificador } from '../lib/rut.js';
 import { generarSecreto } from '../lib/totp.js';
-import { crearTrazado, limpiarCacheTrazados } from '../services/trazados.js';
+import { crearTrazado, limpiarCacheTrazados, cargarTrazados } from '../services/trazados.js';
 import { crearUsuario } from '../services/usuarios.js';
 import { pagarPasaje } from '../services/pagos.js';
 import { finalizarTurno, iniciarTurno } from '../services/turnos.js';
@@ -32,21 +32,37 @@ export const CUENTAS_DEMO = Object.freeze({
 const rutFicticio = (cuerpo) => `${cuerpo}${digitoVerificador(cuerpo)}`;
 
 async function vaciar() {
-  db.exec(`
-    DELETE FROM movimientos; DELETE FROM pagos; DELETE FROM billeteras; DELETE FROM turnos;
-    DELETE FROM refresh_tokens; DELETE FROM vehiculos; DELETE FROM paraderos; DELETE FROM puntos_trazado;
-    DELETE FROM trazados; DELETE FROM usuarios; DELETE FROM sqlite_sequence;
-  `);
+  await vaciarTablasOperativas();
   limpiarCacheTrazados();
   flota.vaciar();
   for (const c of [telemetria, auditoria, retroalimentacion, alertasParada]) await c.removeAsync({}, { multi: true });
 }
 
-function crearVehiculo({ patente, marca, modelo, anio, trazadoId, conductorId, estado = 'validado' }) {
-  const { lastInsertRowid } = sql(
-    'INSERT INTO vehiculos (patente, marca, modelo, anio, capacidad_maxima, trazado_id, conductor_id, estado) VALUES (?, ?, ?, ?, 4, ?, ?, ?)',
-  ).run(patente, marca, modelo, anio, trazadoId, conductorId, estado);
-  return Number(lastInsertRowid);
+async function crearVehiculo({ patente, marca, modelo, anio, trazadoId, conductorId, estado = 'validado' }) {
+  const { id } = await sql(
+    'INSERT INTO vehiculos (patente, marca, modelo, anio, capacidad_maxima, trazado_id, conductor_id, estado) VALUES (?, ?, ?, ?, 4, ?, ?, ?) RETURNING id',
+  ).get(patente, marca, modelo, anio, trazadoId, conductorId, estado);
+  return id;
+}
+
+/** Trazados reales de Puente Alto (calles de OpenStreetMap). Se cargan también en producción. */
+export async function sembrarTrazados() {
+  const { trazados: definiciones } = JSON.parse(readFileSync(join(aqui, 'datos', 'trazados.json'), 'utf8'));
+  const creados = [];
+  for (const t of definiciones) {
+    creados.push(
+      await crearTrazado({
+        codigo: t.codigo,
+        nombre: t.nombre,
+        comuna: t.comuna,
+        color: t.color,
+        tarifa: t.tarifa,
+        puntos: t.puntos,
+        paraderos: t.paraderos.map((p) => ({ ...p, nombre: p.nombre.replace(/^Avenida /, 'Av. ').replace(/ \((\d+)\)$/, ' · parada $1') })),
+      }),
+    );
+  }
+  return creados;
 }
 
 export async function sembrar({ reiniciar = false } = {}) {
@@ -54,18 +70,7 @@ export async function sembrar({ reiniciar = false } = {}) {
   if (reiniciar) await vaciar();
 
   // ---- Trazados (recorridos fijos) ----
-  const { trazados: definiciones } = JSON.parse(readFileSync(join(aqui, 'datos', 'trazados.json'), 'utf8'));
-  const trazados = definiciones.map((t) =>
-    crearTrazado({
-      codigo: t.codigo,
-      nombre: t.nombre,
-      comuna: t.comuna,
-      color: t.color,
-      tarifa: t.tarifa,
-      puntos: t.puntos,
-      paraderos: t.paraderos.map((p) => ({ ...p, nombre: p.nombre.replace(/^Avenida /, 'Av. ').replace(/ \((\d+)\)$/, ' · parada $1') })),
-    }),
-  );
+  const trazados = await sembrarTrazados();
   const [t1, t2, t3] = trazados;
 
   // ---- Sindicato (administrador con segundo factor obligatorio) ----
@@ -87,7 +92,7 @@ export async function sembrar({ reiniciar = false } = {}) {
     rut: rutFicticio('10000002'),
     telefono: '+56911110002',
   });
-  const vehiculoPrincipal = crearVehiculo({ patente: 'HJKL45', marca: 'Nissan', modelo: 'V16', anio: 2019, trazadoId: t1.id, conductorId: conductor.id });
+  const vehiculoPrincipal = await crearVehiculo({ patente: 'HJKL45', marca: 'Nissan', modelo: 'V16', anio: 2019, trazadoId: t1.id, conductorId: conductor.id });
 
   // ---- Flota de demostración: se mueve sola para dar vida al mapa ----
   const flotaDemo = [
@@ -107,7 +112,7 @@ export async function sembrar({ reiniciar = false } = {}) {
       rol: 'conductor',
       rut: rutFicticio(String(10000010 + i)),
     });
-    crearVehiculo({ patente, marca, modelo, anio, trazadoId, conductorId: u.id });
+    await crearVehiculo({ patente, marca, modelo, anio, trazadoId, conductorId: u.id });
   }
 
   // ---- Un conductor y un vehículo por validar (para mostrar el control del sindicato) ----
@@ -120,7 +125,7 @@ export async function sembrar({ reiniciar = false } = {}) {
     rut: rutFicticio('10000030'),
     telefono: '+56911110030',
   });
-  crearVehiculo({ patente: 'AB1234', marca: 'Samsung', modelo: 'SM3', anio: 2015, trazadoId: t2.id, conductorId: pendiente.id, estado: 'pendiente' });
+  await crearVehiculo({ patente: 'AB1234', marca: 'Samsung', modelo: 'SM3', anio: 2015, trazadoId: t2.id, conductorId: pendiente.id, estado: 'pendiente' });
 
   // ---- Pasajera de la demostración, con saldo para pagar pasajes ----
   const pasajera = await crearUsuario({
@@ -132,10 +137,10 @@ export async function sembrar({ reiniciar = false } = {}) {
   });
 
   // ---- Un turno ya cerrado con dos pagos, para que los historiales no partan vacíos ----
-  iniciarTurno(conductor);
-  pagarPasaje({ pasajeroId: pasajera.id, vehiculoId: vehiculoPrincipal, codigo: '00000000-0000-4000-8000-000000000001' });
-  pagarPasaje({ pasajeroId: pasajera.id, vehiculoId: vehiculoPrincipal, codigo: '00000000-0000-4000-8000-000000000002' });
-  finalizarTurno(conductor);
+  await iniciarTurno(conductor);
+  await pagarPasaje({ pasajeroId: pasajera.id, vehiculoId: vehiculoPrincipal, codigo: '00000000-0000-4000-8000-000000000001' });
+  await pagarPasaje({ pasajeroId: pasajera.id, vehiculoId: vehiculoPrincipal, codigo: '00000000-0000-4000-8000-000000000002' });
+  await finalizarTurno(conductor);
   await telemetria.removeAsync({}, { multi: true });
 
   // ---- Opiniones de ejemplo (marcadas como demo). La primera resume la retroalimentación

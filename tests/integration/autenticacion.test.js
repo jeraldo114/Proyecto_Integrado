@@ -31,14 +31,14 @@ describe('Registro de pasajeros', () => {
     assert.match(cookie, /Path=\/api\/auth/i);
   });
 
-  test('la contraseña se guarda con bcrypt, nunca en texto plano', () => {
-    const { hash_contrasena } = sql('SELECT hash_contrasena FROM usuarios WHERE email = ?').get('ana@ejemplo.cl');
+  test('la contraseña se guarda con bcrypt, nunca en texto plano', async () => {
+    const { hash_contrasena } = (await sql('SELECT hash_contrasena FROM usuarios WHERE email = ?').get('ana@ejemplo.cl'));
     assert.match(hash_contrasena, /^\$2[aby]\$\d{2}\$/);
     assert.ok(!hash_contrasena.includes('ClaveSegura2026'));
   });
 
-  test('al registrarse el pasajero recibe su billetera en $0', () => {
-    assert.equal(sql('SELECT saldo FROM billeteras WHERE usuario_id = ?').get(idDe('ana@ejemplo.cl')).saldo, 0);
+  test('al registrarse el pasajero recibe su billetera en $0', async () => {
+    assert.equal((await sql('SELECT saldo FROM billeteras WHERE usuario_id = ?').get(await idDe('ana@ejemplo.cl'))).saldo, 0);
   });
 
   test('rechaza un correo ya registrado (409)', async () => {
@@ -56,7 +56,7 @@ describe('Registro de pasajeros', () => {
   test('nadie puede registrarse a sí mismo como administrador (campo desconocido => 400)', async () => {
     const res = await request(app).post('/api/auth/registro').send({ nombre: 'Intruso', email: 'intruso@ejemplo.cl', contrasena: 'ClaveSegura2026', rol: 'admin' });
     assert.equal(res.status, 400);
-    assert.equal(sql('SELECT COUNT(*) AS n FROM usuarios WHERE email = ?').get('intruso@ejemplo.cl').n, 0);
+    assert.equal((await sql('SELECT COUNT(*) AS n FROM usuarios WHERE email = ?').get('intruso@ejemplo.cl')).n, 0);
   });
 });
 
@@ -79,7 +79,7 @@ describe('Inicio de sesión', () => {
   test('intento de inyección SQL en el correo se rechaza por formato (400) y no rompe nada', async () => {
     const res = await request(app).post('/api/auth/login').send({ email: "' OR '1'='1' --", contrasena: 'x' });
     assert.equal(res.status, 400);
-    assert.ok(sql('SELECT COUNT(*) AS n FROM usuarios').get().n > 0);
+    assert.ok((await sql('SELECT COUNT(*) AS n FROM usuarios').get()).n > 0);
   });
 
   test('el intento fallido queda en la auditoría, sin la contraseña', async () => {
@@ -100,7 +100,7 @@ describe('Protección de rutas', () => {
     const valido = await entrar(app, CUENTAS_DEMO.pasajero);
     const manipulado = `${valido.slice(0, -4)}AAAA`;
     const ajeno = jwt.sign({ rol: 'admin', tipo: 'acceso' }, 'clave-del-atacante', { subject: '1', issuer: config.jwt.emisor });
-    const vencido = jwt.sign({ rol: 'pasajero', tipo: 'acceso' }, config.jwt.secreto, { subject: String(idDe(CUENTAS_DEMO.pasajero)), issuer: config.jwt.emisor, expiresIn: -1 });
+    const vencido = jwt.sign({ rol: 'pasajero', tipo: 'acceso' }, config.jwt.secreto, { subject: String((await idDe(CUENTAS_DEMO.pasajero))), issuer: config.jwt.emisor, expiresIn: -1 });
     for (const token of [manipulado, ajeno, vencido, 'no-es-un-token']) {
       assert.equal((await cliente(app, token).get('/trazados')).status, 401);
     }
@@ -154,15 +154,15 @@ describe('Segundo factor del administrador (MFA)', () => {
     const malo = await request(app).post('/api/auth/mfa').send({ mfa_token: paso1.body.mfa_token, codigo: '000000' });
     assert.equal(malo.status, 401);
 
-    const { mfa_secreto } = sql('SELECT mfa_secreto FROM usuarios WHERE email = ?').get(CUENTAS_DEMO.admin);
+    const { mfa_secreto } = (await sql('SELECT mfa_secreto FROM usuarios WHERE email = ?').get(CUENTAS_DEMO.admin));
     const bueno = await request(app).post('/api/auth/mfa').send({ mfa_token: paso1.body.mfa_token, codigo: totp(descifrar(mfa_secreto)) });
     assert.equal(bueno.status, 200);
     assert.equal(bueno.body.usuario.rol, 'admin');
     assert.equal((await cliente(app, bueno.body.access_token).get('/sindicato/resumen')).status, 200);
   });
 
-  test('el secreto del segundo factor está cifrado en la base', () => {
-    const { mfa_secreto } = sql('SELECT mfa_secreto FROM usuarios WHERE email = ?').get(CUENTAS_DEMO.admin);
+  test('el secreto del segundo factor está cifrado en la base', async () => {
+    const { mfa_secreto } = (await sql('SELECT mfa_secreto FROM usuarios WHERE email = ?').get(CUENTAS_DEMO.admin));
     assert.match(mfa_secreto, /^v1\./);
   });
 });
@@ -179,7 +179,7 @@ describe('Renovación y cierre de sesión (refresh token)', () => {
     assert.notEqual(cookie1, cookie2);
 
     // Se simula que pasó el margen de gracia y alguien reutiliza el token antiguo (robo).
-    sql("UPDATE refresh_tokens SET rotado_en = '2020-01-01T00:00:00.000Z' WHERE rotado_en IS NOT NULL AND usuario_id = ?").run(idDe(CUENTAS_DEMO.conductor));
+    (await sql("UPDATE refresh_tokens SET rotado_en = '2020-01-01T00:00:00.000Z' WHERE rotado_en IS NOT NULL AND usuario_id = ?").run(await idDe(CUENTAS_DEMO.conductor)));
     const robo = await request(app).post('/api/auth/refresh').set('Cookie', cookie1).send({ rol: 'conductor' });
     assert.equal(robo.status, 401);
 
@@ -191,7 +191,7 @@ describe('Renovación y cierre de sesión (refresh token)', () => {
   test('el refresh token se guarda como hash, no en claro', async () => {
     const login = await request(app).post('/api/auth/login').send({ email: CUENTAS_DEMO.pasajero, contrasena: CLAVE_DEMO });
     const token = decodeURIComponent(valorCookie(cookieDe(login, 'rt_pasajero')).split('=')[1]);
-    assert.equal(sql('SELECT COUNT(*) AS n FROM refresh_tokens WHERE token_hash = ?').get(token).n, 0);
+    assert.equal((await sql('SELECT COUNT(*) AS n FROM refresh_tokens WHERE token_hash = ?').get(token)).n, 0);
   });
 
   test('margen de gracia: dos pestañas que renuevan a la vez no se cierran la sesión entre sí', async () => {
@@ -236,7 +236,7 @@ describe('Cuenta suspendida', () => {
   test('pierde el acceso de inmediato aunque su token no haya expirado', async () => {
     const token = await entrar(app, 'ana@ejemplo.cl', 'ClaveSegura2026');
     assert.equal((await cliente(app, token).get('/trazados')).status, 200);
-    sql("UPDATE usuarios SET estado = 'suspendido' WHERE email = ?").run('ana@ejemplo.cl');
+    (await sql("UPDATE usuarios SET estado = 'suspendido' WHERE email = ?").run('ana@ejemplo.cl'));
     assert.equal((await cliente(app, token).get('/trazados')).status, 403);
     const login = await request(app).post('/api/auth/login').send({ email: 'ana@ejemplo.cl', contrasena: 'ClaveSegura2026' });
     assert.equal(login.status, 403);

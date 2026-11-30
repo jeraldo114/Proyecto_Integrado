@@ -1,7 +1,7 @@
 /** Usuarios: alta, credenciales y datos personales protegidos. */
 import bcrypt from 'bcryptjs';
 import { config } from '../config.js';
-import { sql, transaccion, esErrorDeRestriccion } from '../db/sql.js';
+import { sql, transaccion, esErrorDeRestriccion, ahoraIso } from '../db/sql.js';
 import { cifrar, descifrar, indiceCiego } from '../lib/cifrado.js';
 import { enmascararRut, formatearRut } from '../lib/rut.js';
 import { conflicto, noEncontrado } from '../middleware/errores.js';
@@ -36,17 +36,16 @@ export function perfil(usuario) {
 export async function crearUsuario({ nombre, email, contrasena, rol, rut, telefono, estado = 'activo', mfaSecreto = null, saldoInicial = 0 }) {
   const hash = await hashContrasena(contrasena);
   try {
-    return transaccion(() => {
-      const { lastInsertRowid } = sql(
+    return await transaccion(async () => {
+      const { id } = await sql(
         `INSERT INTO usuarios (nombre, email, telefono, rut_cifrado, rut_indice, rol, estado, hash_contrasena, mfa_secreto)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      ).run(
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+      ).get(
         nombre, email, telefono ?? null,
         rut ? cifrar(rut) : null, rut ? indiceCiego(rut) : null,
         rol, estado, hash, mfaSecreto ? cifrar(mfaSecreto) : null,
       );
-      const id = Number(lastInsertRowid);
-      if (rol !== 'admin') crearBilletera(id, saldoInicial);
+      if (rol !== 'admin') await crearBilletera(id, saldoInicial);
       return sql('SELECT * FROM usuarios WHERE id = ?').get(id);
     });
   } catch (error) {
@@ -83,8 +82,8 @@ export function listarConductores() {
   ).all();
 }
 
-export function exigirConductor(id) {
-  const fila = sql(
+export async function exigirConductor(id) {
+  const fila = await sql(
     `SELECT u.*, v.id AS vehiculo_id, v.patente, v.estado AS vehiculo_estado
        FROM usuarios u LEFT JOIN vehiculos v ON v.conductor_id = u.id
       WHERE u.id = ? AND u.rol = 'conductor'`,
@@ -93,18 +92,19 @@ export function exigirConductor(id) {
   return fila;
 }
 
-export function actualizarConductor(id, { nombre, email, telefono, rut }) {
-  const actual = exigirConductor(id);
+export async function actualizarConductor(id, { nombre, email, telefono, rut }) {
+  const actual = await exigirConductor(id);
   try {
-    sql(
+    await sql(
       `UPDATE usuarios SET nombre = ?, email = ?, telefono = ?, rut_cifrado = ?, rut_indice = ?,
-              actualizado_en = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?`,
+              actualizado_en = ? WHERE id = ?`,
     ).run(
       nombre ?? actual.nombre,
       email ?? actual.email,
       telefono === undefined ? actual.telefono : telefono,
       rut ? cifrar(rut) : actual.rut_cifrado,
       rut ? indiceCiego(rut) : actual.rut_indice,
+      ahoraIso(),
       id,
     );
   } catch (error) {

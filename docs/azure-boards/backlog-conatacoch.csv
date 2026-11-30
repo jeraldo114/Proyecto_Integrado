@@ -1,0 +1,152 @@
+﻿Work Item Type,Title 1,Title 2,Title 3,Title 4,State,Iteration Path,Assigned To,Effort,Priority,Original Estimate,Remaining Work,Activity,Acceptance Criteria,Tags
+Epic,N-01 Monitoreo en vivo sobre trazado fijo,,,,Done,Conatacoch,,,1,,,,,
+Feature,,Trazados autorizados,,,Done,Conatacoch,,,1,,,,,
+Product Backlog Item,,,Como sindicato quiero registrar los trazados con su recorrido y paraderos para que solo se opere sobre rutas autorizadas,,Done,Conatacoch\Sprint 1 · Núcleo GPS (21 sep-2 oct),,5,1,,,,"Un trazado tiene código único, tarifa entre $100 y $10.000, polilínea y paraderos ordenados por avance",Sprint 1
+Task,,,,"Modelo de trazados, puntos y paraderos",Done,Conatacoch\Sprint 1 · Núcleo GPS (21 sep-2 oct),Gustavo Rojas,,,4,0,Development,,
+Task,,,,API de creación y edición de trazados,Done,Conatacoch\Sprint 1 · Núcleo GPS (21 sep-2 oct),Matías Jeraldo,,,6,0,Development,,
+Task,,,,Editor de trazados sobre el mapa,Done,Conatacoch\Sprint 1 · Núcleo GPS (21 sep-2 oct),Eduardo Toro,,,8,0,Design,,
+Task,,,,Trazados reales de Puente Alto con OpenStreetMap,Done,Conatacoch\Sprint 1 · Núcleo GPS (21 sep-2 oct),Gustavo Rojas,,,3,0,Development,,
+Task,,,,"Planificación, daily, revisión y retrospectiva del sprint",Done,Conatacoch\Sprint 1 · Núcleo GPS (21 sep-2 oct),Francisco Soto,,,6,0,Documentation,,
+Feature,,Flota en vivo,,,Done,Conatacoch,,,1,,,,,
+Product Backlog Item,,,HU-01 Como pasajero quiero ver dónde vienen los colectivos de mi trazado para no esperar a ciegas,,Done,Conatacoch\Sprint 1 · Núcleo GPS (21 sep-2 oct),,8,1,,,,Solo vehículos del trazado elegido; un cambio llega en menos de 3 s,Sprint 1
+Task,,,,Canal en tiempo real por WebSocket,Done,Conatacoch\Sprint 1 · Núcleo GPS (21 sep-2 oct),Matías Jeraldo,,,8,0,Development,,
+Task,,,,Mapa en vivo con Leaflet,Done,Conatacoch\Sprint 1 · Núcleo GPS (21 sep-2 oct),Eduardo Toro,,,8,0,Design,,
+Task,,,,Simulador GPS para desarrollo,Done,Conatacoch\Sprint 1 · Núcleo GPS (21 sep-2 oct),Matías Jeraldo,,,5,0,Development,,
+Task,,,,Prueba de latencia menor a 3 s,Done,Conatacoch\Sprint 1 · Núcleo GPS (21 sep-2 oct),Matías Jeraldo,,,2,0,Development,,
+Product Backlog Item,,,Como pasajero quiero saber cuántos minutos faltan para que llegue el colectivo a mi paradero,,Done,Conatacoch\Sprint 3 · App del pasajero (19-30 oct),,5,1,,,,"Lista ordenada por cercanía con distancia y minutos, considerando ida y vuelta",Sprint 3
+Task,,,,Cálculo de llegada sobre la polilínea,Done,Conatacoch\Sprint 3 · App del pasajero (19-30 oct),Matías Jeraldo,,,6,0,Development,,
+Task,,,,Selector de paradero y lista de próximos,Done,Conatacoch\Sprint 3 · App del pasajero (19-30 oct),Eduardo Toro,,,5,0,Design,,
+Task,,,,Pruebas unitarias de ida y vuelta,Done,Conatacoch\Sprint 3 · App del pasajero (19-30 oct),Matías Jeraldo,,,2,0,Development,,
+Task,,,,"Planificación, daily, revisión y retrospectiva del sprint",Done,Conatacoch\Sprint 3 · App del pasajero (19-30 oct),Francisco Soto,,,6,0,Documentation,,
+Product Backlog Item,,,Como pasajero quiero que la app me avise si estoy lejos del recorrido y hacia dónde caminar,,Done,Conatacoch\Sprint 3 · App del pasajero (19-30 oct),,3,2,,,,"Geocerca de 200 m: muestra distancia, minutos caminando y paradero sugerido",Sprint 3
+Task,,,,Proyección del punto sobre el trazado,Done,Conatacoch\Sprint 3 · App del pasajero (19-30 oct),Matías Jeraldo,,,4,0,Development,,
+Task,,,,Aviso y línea hasta el recorrido en el mapa,Done,Conatacoch\Sprint 3 · App del pasajero (19-30 oct),Eduardo Toro,,,4,0,Design,,
+Product Backlog Item,,,Como conductor quiero compartir el GPS real de mi teléfono durante mi turno,,Done,Conatacoch\Sprint 6 · Nube y evaluación final (23 nov-4 dic),,3,1,,,,La primera posición se acepta siempre; después se rechazan saltos imposibles (más de 130 km/h),Sprint 6
+Task,,,,GPS del teléfono en la vista del conductor,Done,Conatacoch\Sprint 6 · Nube y evaluación final (23 nov-4 dic),Eduardo Toro,,,4,0,Design,,
+Task,,,,Primera posición y control anti GPS falso,Done,Conatacoch\Sprint 6 · Nube y evaluación final (23 nov-4 dic),Matías Jeraldo,,,3,0,Development,,
+Task,,,,Pruebas del GPS real,Done,Conatacoch\Sprint 6 · Nube y evaluación final (23 nov-4 dic),Matías Jeraldo,,,2,0,Development,,
+Task,,,,"Planificación, daily, revisión y retrospectiva del sprint",Done,Conatacoch\Sprint 6 · Nube y evaluación final (23 nov-4 dic),Francisco Soto,,,6,0,Documentation,,
+Epic,N-02 Gestión de cupos disponibles,,,,Done,Conatacoch,,,1,,,,,
+Feature,,Cupos del conductor,,,Done,Conatacoch,,,1,,,,,
+Product Backlog Item,,,"HU-02 Como conductor quiero informar mis asientos libres con un toque, sin mirar el teléfono",,Done,Conatacoch\Sprint 2 · App del conductor (5-16 oct),,8,1,,,,Botones de al menos 96 px; confirmación con voz y vibración; solo con turno abierto,Sprint 2
+Task,,,,Pantalla de turno con botones gigantes,Done,Conatacoch\Sprint 2 · App del conductor (5-16 oct),Eduardo Toro,,,8,0,Design,,
+Task,,,,API de turno y cupos,Done,Conatacoch\Sprint 2 · App del conductor (5-16 oct),Matías Jeraldo,,,6,0,Development,,
+Task,,,,Índice único de un turno abierto por vehículo,Done,Conatacoch\Sprint 2 · App del conductor (5-16 oct),Gustavo Rojas,,,2,0,Development,,
+Task,,,,Validación con conductores reales,Done,Conatacoch\Sprint 2 · App del conductor (5-16 oct),Francisco Soto,,,4,0,Documentation,,
+Task,,,,"Planificación, daily, revisión y retrospectiva del sprint",Done,Conatacoch\Sprint 2 · App del conductor (5-16 oct),Francisco Soto,,,6,0,Documentation,,
+Product Backlog Item,,,Como conductor quiero que mi cambio de cupos no se pierda si me quedo sin señal,,Done,Conatacoch\Sprint 2 · App del conductor (5-16 oct),,3,2,,,,El último cambio se guarda en el teléfono y se envía solo al volver la conexión,Sprint 2
+Task,,,,Cola sin conexión en el teléfono,Done,Conatacoch\Sprint 2 · App del conductor (5-16 oct),Eduardo Toro,,,5,0,Design,,
+Task,,,,Prueba en navegador cortando la red,Done,Conatacoch\Sprint 2 · App del conductor (5-16 oct),Eduardo Toro,,,2,0,Design,,
+Product Backlog Item,,,Como conductor quiero informar los cupos por voz,,Done,Conatacoch\Sprint 2 · App del conductor (5-16 oct),,2,3,,,,"Reconoce ""dos"", ""lleno"", ""libre""",Sprint 2
+Task,,,,Reconocimiento de voz del navegador,Done,Conatacoch\Sprint 2 · App del conductor (5-16 oct),Eduardo Toro,,,4,0,Design,,
+Feature,,Avisos de parada,,,Done,Conatacoch,,,1,,,,,
+Product Backlog Item,,,Como pasajero quiero avisar que espero en un paradero para que los colectivos con asientos lo sepan,,Done,Conatacoch\Sprint 3 · App del pasajero (19-30 oct),,3,2,,,,Un aviso vigente por pasajero; un colectivo lleno no recibe avisos; vence a los 10 minutos,Sprint 3
+Task,,,,Colección de avisos con vencimiento automático,Done,Conatacoch\Sprint 3 · App del pasajero (19-30 oct),Gustavo Rojas,,,3,0,Development,,
+Task,,,,Difusión solo a vehículos con cupos,Done,Conatacoch\Sprint 3 · App del pasajero (19-30 oct),Matías Jeraldo,,,3,0,Development,,
+Task,,,,"Botón ""Avisar que espero aquí""",Done,Conatacoch\Sprint 3 · App del pasajero (19-30 oct),Eduardo Toro,,,2,0,Design,,
+Epic,N-03 Pago digital,,,,In Progress,Conatacoch,,,1,,,,,
+Feature,,Billetera y pagos,,,In Progress,Conatacoch,,,1,,,,,
+Product Backlog Item,,,Como pasajero quiero pagar el pasaje desde mi billetera sin efectivo,,Done,Conatacoch\Sprint 4 · Pagos y seguridad (2-13 nov),,8,1,,,,"Pago atómico: descuenta al pasajero, abona al conductor y registra ambos movimientos",Sprint 4
+Task,,,,"Modelo de billeteras, pagos y movimientos con CHECK",Done,Conatacoch\Sprint 4 · Pagos y seguridad (2-13 nov),Gustavo Rojas,,,4,0,Development,,
+Task,,,,Transacción de pago e idempotencia,Done,Conatacoch\Sprint 4 · Pagos y seguridad (2-13 nov),Matías Jeraldo,,,8,0,Development,,
+Task,,,,Botón Pagar con confirmación,Done,Conatacoch\Sprint 4 · Pagos y seguridad (2-13 nov),Eduardo Toro,,,4,0,Design,,
+Task,,,,Pruebas de pagos simultáneos,Done,Conatacoch\Sprint 4 · Pagos y seguridad (2-13 nov),Gustavo Rojas,,,3,0,Development,,
+Task,,,,"Planificación, daily, revisión y retrospectiva del sprint",Done,Conatacoch\Sprint 4 · Pagos y seguridad (2-13 nov),Francisco Soto,,,6,0,Documentation,,
+Product Backlog Item,,,Como pasajero quiero recargar saldo,,Done,Conatacoch\Sprint 4 · Pagos y seguridad (2-13 nov),,3,2,,,,Montos entre $500 y $50.000; recarga de prueba hasta conectar una pasarela,Sprint 4
+Task,,,,API de recarga,Done,Conatacoch\Sprint 4 · Pagos y seguridad (2-13 nov),Matías Jeraldo,,,2,0,Development,,
+Task,,,,Pantalla de billetera y movimientos,Done,Conatacoch\Sprint 4 · Pagos y seguridad (2-13 nov),Eduardo Toro,,,4,0,Design,,
+Product Backlog Item,,,Como conductor quiero ver mi recaudación del día,,Done,Conatacoch\Sprint 4 · Pagos y seguridad (2-13 nov),,2,2,,,,Total y últimos pagos del día,Sprint 4
+Task,,,,Consulta de recaudación,Done,Conatacoch\Sprint 4 · Pagos y seguridad (2-13 nov),Matías Jeraldo,,,2,0,Development,,
+Task,,,,Pantalla de recaudación,Done,Conatacoch\Sprint 4 · Pagos y seguridad (2-13 nov),Eduardo Toro,,,3,0,Design,,
+Product Backlog Item,,,Como Conatacoch quiero cobrar con una pasarela de pago certificada,,New,Conatacoch\Sprint 7 · Piloto en Puente Alto,,8,1,,,,Recargas reales con Webpay o Mercado Pago; la plataforma no ve datos de tarjetas,Sprint 7
+Task,,,,Contrato y credenciales del proveedor,To Do,Conatacoch\Sprint 7 · Piloto en Puente Alto,Francisco Soto,,,4,4,Documentation,,
+Task,,,,Integración en modo de pruebas del proveedor,To Do,Conatacoch\Sprint 7 · Piloto en Puente Alto,Matías Jeraldo,,,10,10,Development,,
+Task,,,,Conciliación diaria de pagos,To Do,Conatacoch\Sprint 7 · Piloto en Puente Alto,Gustavo Rojas,,,6,6,Development,,
+Epic,REQ-F01 Control del sindicato,,,,Done,Conatacoch,,,1,,,,,
+Feature,,Validación de conductores y vehículos,,,Done,Conatacoch,,,1,,,,,
+Product Backlog Item,,,Como sindicato quiero registrar y validar a cada conductor con su RUT,,Done,Conatacoch\Sprint 1 · Núcleo GPS (21 sep-2 oct),,5,1,,,,"RUT con dígito verificador válido, cifrado y con índice ciego; sin validación no hay turno",Sprint 1
+Task,,,,Cifrado AES-256-GCM e índice ciego del RUT,Done,Conatacoch\Sprint 1 · Núcleo GPS (21 sep-2 oct),Matías Jeraldo,,,5,0,Development,,
+Task,,,,Panel de conductores,Done,Conatacoch\Sprint 1 · Núcleo GPS (21 sep-2 oct),Eduardo Toro,,,6,0,Design,,
+Task,,,,Restricciones únicas de RUT y correo,Done,Conatacoch\Sprint 1 · Núcleo GPS (21 sep-2 oct),Gustavo Rojas,,,2,0,Development,,
+Product Backlog Item,,,Como sindicato quiero registrar y validar cada vehículo con su patente,,Done,Conatacoch\Sprint 1 · Núcleo GPS (21 sep-2 oct),,5,1,,,,"Patente chilena válida y única; un conductor, un vehículo; suspender lo saca del mapa",Sprint 1
+Task,,,,Validación de patentes chilenas,Done,Conatacoch\Sprint 1 · Núcleo GPS (21 sep-2 oct),Matías Jeraldo,,,3,0,Development,,
+Task,,,,Panel de vehículos,Done,Conatacoch\Sprint 1 · Núcleo GPS (21 sep-2 oct),Eduardo Toro,,,5,0,Design,,
+Task,,,,Restricción un conductor por vehículo,Done,Conatacoch\Sprint 1 · Núcleo GPS (21 sep-2 oct),Gustavo Rojas,,,2,0,Development,,
+Feature,,Supervisión,,,Done,Conatacoch,,,1,,,,,
+Product Backlog Item,,,Como sindicato quiero ver un resumen en vivo de mi flota,,Done,Conatacoch\Sprint 3 · App del pasajero (19-30 oct),,3,2,,,,"En ruta, asientos libres, ocupación y recaudación del día",Sprint 3
+Task,,,,Consulta del resumen,Done,Conatacoch\Sprint 3 · App del pasajero (19-30 oct),Matías Jeraldo,,,3,0,Development,,
+Task,,,,Pantalla de resumen,Done,Conatacoch\Sprint 3 · App del pasajero (19-30 oct),Eduardo Toro,,,4,0,Design,,
+Product Backlog Item,,,Como sindicato quiero saber quién hizo qué y cuándo,,Done,Conatacoch\Sprint 4 · Pagos y seguridad (2-13 nov),,3,2,,,,"Auditoría de accesos, cambios y pagos sin datos sensibles",Sprint 4
+Task,,,,Colección de auditoría,Done,Conatacoch\Sprint 4 · Pagos y seguridad (2-13 nov),Gustavo Rojas,,,2,0,Development,,
+Task,,,,Registro de eventos en cada ruta,Done,Conatacoch\Sprint 4 · Pagos y seguridad (2-13 nov),Matías Jeraldo,,,3,0,Development,,
+Task,,,,Pantalla de auditoría,Done,Conatacoch\Sprint 4 · Pagos y seguridad (2-13 nov),Eduardo Toro,,,3,0,Design,,
+Product Backlog Item,,,Como usuario quiero enviar una opinión y que el sindicato la gestione,,Done,Conatacoch\Sprint 3 · App del pasajero (19-30 oct),,2,3,,,,"Opinión con tipo, puntaje y contexto; el sindicato registra la mejora aplicada",Sprint 3
+Task,,,,Colección de opiniones,Done,Conatacoch\Sprint 3 · App del pasajero (19-30 oct),Gustavo Rojas,,,2,0,Development,,
+Task,,,,Formulario y pantalla de opiniones,Done,Conatacoch\Sprint 3 · App del pasajero (19-30 oct),Eduardo Toro,,,4,0,Design,,
+Epic,Registro Nacional de Transporte Público,,,,In Progress,Conatacoch,,,1,,,,,
+Feature,,Recorridos autorizados,,,In Progress,Conatacoch,,,1,,,,,
+Product Backlog Item,,,"Como pasajero quiero consultar los recorridos de colectivo autorizados por región, comuna, calle o folio",,Done,Conatacoch\Sprint 6 · Nube y evaluación final (23 nov-4 dic),,5,1,,,,3.169 recorridos y 122.904 tramos del RNT julio 2026; búsqueda sin tildes; sin datos personales,Sprint 6
+Task,,,,Importador del Excel del RNT,Done,Conatacoch\Sprint 6 · Nube y evaluación final (23 nov-4 dic),Matías Jeraldo,,,6,0,Development,,
+Task,,,,Tres tablas en 3FN con índices,Done,Conatacoch\Sprint 6 · Nube y evaluación final (23 nov-4 dic),Gustavo Rojas,,,4,0,Development,,
+Task,,,,"Limpieza de datos (Ñ, tildes, repetidos)",Done,Conatacoch\Sprint 6 · Nube y evaluación final (23 nov-4 dic),Gustavo Rojas,,,3,0,Development,,
+Task,,,,Pantalla de recorridos,Done,Conatacoch\Sprint 6 · Nube y evaluación final (23 nov-4 dic),Eduardo Toro,,,6,0,Design,,
+Task,,,,Pruebas del registro,Done,Conatacoch\Sprint 6 · Nube y evaluación final (23 nov-4 dic),Matías Jeraldo,,,3,0,Development,,
+Product Backlog Item,,,Como sindicato quiero ver los recorridos del registro dibujados en el mapa,,New,Conatacoch\Sprint 7 · Piloto en Puente Alto,,8,3,,,,Geocodificar las calles de cada recorrido y validarlas con el sindicato,Sprint 7
+Task,,,,Geocodificación de intersecciones,To Do,Conatacoch\Sprint 7 · Piloto en Puente Alto,Matías Jeraldo,,,10,10,Development,,
+Task,,,,Capa de recorridos en el mapa,To Do,Conatacoch\Sprint 7 · Piloto en Puente Alto,Eduardo Toro,,,6,6,Design,,
+Epic,"Plataforma, seguridad y nube",,,,In Progress,Conatacoch,,,1,,,,,
+Feature,,Acceso seguro,,,In Progress,Conatacoch,,,1,,,,,
+Product Backlog Item,,,Como usuario quiero crear mi cuenta e iniciar sesión de forma segura,,Done,Conatacoch\Sprint 0 · Base técnica (14-18 sep),,5,1,,,,bcrypt costo 12; JWT de 15 minutos; renovación rotativa revocable; bloqueo al sexto intento,Sprint 0
+Task,,,,Registro e inicio de sesión,Done,Conatacoch\Sprint 0 · Base técnica (14-18 sep),Matías Jeraldo,,,6,0,Development,,
+Task,,,,Sesiones con renovación rotativa,Done,Conatacoch\Sprint 0 · Base técnica (14-18 sep),Matías Jeraldo,,,6,0,Development,,
+Task,,,,Pantalla de acceso,Done,Conatacoch\Sprint 0 · Base técnica (14-18 sep),Eduardo Toro,,,4,0,Design,,
+Task,,,,Tabla de sesiones,Done,Conatacoch\Sprint 0 · Base técnica (14-18 sep),Gustavo Rojas,,,2,0,Development,,
+Task,,,,"Planificación, daily, revisión y retrospectiva del sprint",Done,Conatacoch\Sprint 0 · Base técnica (14-18 sep),Francisco Soto,,,6,0,Documentation,,
+Product Backlog Item,,,Como sindicato quiero entrar con un segundo factor,,Done,Conatacoch\Sprint 4 · Pagos y seguridad (2-13 nov),,3,1,,,,Código TOTP de 6 dígitos obligatorio para el administrador,Sprint 4
+Task,,,,TOTP según RFC 6238,Done,Conatacoch\Sprint 4 · Pagos y seguridad (2-13 nov),Matías Jeraldo,,,5,0,Development,,
+Task,,,,Pantalla del segundo factor,Done,Conatacoch\Sprint 4 · Pagos y seguridad (2-13 nov),Eduardo Toro,,,2,0,Design,,
+Product Backlog Item,,,Como equipo queremos proteger la app contra el OWASP Top 10,,Done,Conatacoch\Sprint 4 · Pagos y seguridad (2-13 nov),,5,1,,,,"Validación Zod, SQL parametrizado, CSP estricta, cabeceras, límites de intentos y auditoría",Sprint 4
+Task,,,,Validación de entradas y manejo de errores,Done,Conatacoch\Sprint 4 · Pagos y seguridad (2-13 nov),Matías Jeraldo,,,5,0,Development,,
+Task,,,,Cabeceras y CSP,Done,Conatacoch\Sprint 4 · Pagos y seguridad (2-13 nov),Matías Jeraldo,,,3,0,Development,,
+Task,,,,Revisión contra el OWASP Top 10,Done,Conatacoch\Sprint 4 · Pagos y seguridad (2-13 nov),Francisco Soto,,,3,0,Documentation,,
+Product Backlog Item,,,Como equipo queremos un escaneo dinámico de seguridad,,New,Conatacoch\Sprint 7 · Piloto en Puente Alto,,3,2,,,,OWASP ZAP sin hallazgos altos,Sprint 7
+Task,,,,Escaneo con OWASP ZAP,To Do,Conatacoch\Sprint 7 · Piloto en Puente Alto,Matías Jeraldo,,,4,4,Development,,
+Task,,,,Corrección de hallazgos,To Do,Conatacoch\Sprint 7 · Piloto en Puente Alto,Matías Jeraldo,,,4,4,Development,,
+Feature,,Bases de datos en la nube,,,In Progress,Conatacoch,,,1,,,,,
+Product Backlog Item,,,Como equipo queremos la base relacional en PostgreSQL administrado,,Done,Conatacoch\Sprint 6 · Nube y evaluación final (23 nov-4 dic),,8,1,,,,La app usa PostgreSQL con TLS cuando existe DATABASE_URL; mismas pruebas pasan en ambos motores,Sprint 6
+Task,,,,Capa de datos con dos motores,Done,Conatacoch\Sprint 6 · Nube y evaluación final (23 nov-4 dic),Matías Jeraldo,,,10,0,Development,,
+Task,,,,Esquema PostgreSQL ejecutable,Done,Conatacoch\Sprint 6 · Nube y evaluación final (23 nov-4 dic),Gustavo Rojas,,,5,0,Development,,
+Task,,,,Pago atómico sin depender del motor,Done,Conatacoch\Sprint 6 · Nube y evaluación final (23 nov-4 dic),Matías Jeraldo,,,3,0,Development,,
+Task,,,,Carga del RNT en lotes,Done,Conatacoch\Sprint 6 · Nube y evaluación final (23 nov-4 dic),Gustavo Rojas,,,3,0,Development,,
+Product Backlog Item,,,Como equipo queremos la base documental en MongoDB,,Done,Conatacoch\Sprint 6 · Nube y evaluación final (23 nov-4 dic),,5,1,,,,La app usa MongoDB Atlas con TTL e índice geográfico cuando existe MONGODB_URI,Sprint 6
+Task,,,,Adaptador MongoDB con la interfaz de NeDB,Done,Conatacoch\Sprint 6 · Nube y evaluación final (23 nov-4 dic),Gustavo Rojas,,,6,0,Development,,
+Task,,,,Índices TTL y 2dsphere,Done,Conatacoch\Sprint 6 · Nube y evaluación final (23 nov-4 dic),Gustavo Rojas,,,2,0,Development,,
+Product Backlog Item,,,Como equipo queremos la app publicada en Azure con HTTPS y sin simulaciones,,Committed,Conatacoch\Sprint 6 · Nube y evaluación final (23 nov-4 dic),,5,1,,,,App Service + PostgreSQL + Atlas; sin cuentas de demostración ni simulador en producción,Sprint 6
+Task,,,,Guía de despliegue en Azure,In Progress,Conatacoch\Sprint 6 · Nube y evaluación final (23 nov-4 dic),Francisco Soto,,,4,4,Documentation,,
+Task,,,,Configuración de producción y cuenta del sindicato,In Progress,Conatacoch\Sprint 6 · Nube y evaluación final (23 nov-4 dic),Matías Jeraldo,,,3,3,Development,,
+Task,,,,Crear recursos en Azure for Students,In Progress,Conatacoch\Sprint 6 · Nube y evaluación final (23 nov-4 dic),Francisco Soto,,,3,3,Documentation,,
+Task,,,,Publicar desde GitHub y verificar,In Progress,Conatacoch\Sprint 6 · Nube y evaluación final (23 nov-4 dic),Matías Jeraldo,,,2,2,Development,,
+Epic,"Calidad, documentación y entrega",,,,Done,Conatacoch,,,1,,,,,
+Feature,,Pruebas,,,Done,Conatacoch,,,1,,,,,
+Product Backlog Item,,,Como equipo queremos pruebas automáticas de cada regla y cada API,,Done,Conatacoch\Sprint 4 · Pagos y seguridad (2-13 nov),,8,1,,,,"Más de 85 % de cobertura; pruebas unitarias, de integración y en navegador",Sprint 4
+Task,,,,Pruebas unitarias,Done,Conatacoch\Sprint 4 · Pagos y seguridad (2-13 nov),Gustavo Rojas,,,6,0,Development,,
+Task,,,,Pruebas de integración de la API,Done,Conatacoch\Sprint 4 · Pagos y seguridad (2-13 nov),Matías Jeraldo,,,6,0,Development,,
+Task,,,,Pruebas de integridad de la base de datos,Done,Conatacoch\Sprint 4 · Pagos y seguridad (2-13 nov),Gustavo Rojas,,,4,0,Development,,
+Task,,,,Recorrido automático en navegador,Done,Conatacoch\Sprint 4 · Pagos y seguridad (2-13 nov),Eduardo Toro,,,8,0,Design,,
+Task,,,,Plan y protocolo de pruebas,Done,Conatacoch\Sprint 4 · Pagos y seguridad (2-13 nov),Francisco Soto,,,4,0,Documentation,,
+Product Backlog Item,,,Como equipo queremos medir el rendimiento en hora punta,,Done,Conatacoch\Sprint 4 · Pagos y seguridad (2-13 nov),,5,2,,,,10.000 solicitudes simultáneas con el 99 % bajo 3 s y sin errores,Sprint 4
+Task,,,,Escenarios de carga,Done,Conatacoch\Sprint 4 · Pagos y seguridad (2-13 nov),Gustavo Rojas,,,5,0,Development,,
+Task,,,,Análisis de resultados,Done,Conatacoch\Sprint 4 · Pagos y seguridad (2-13 nov),Francisco Soto,,,2,0,Documentation,,
+Product Backlog Item,,,Como equipo queremos que las pruebas corran solas en cada cambio,,Done,Conatacoch\Sprint 6 · Nube y evaluación final (23 nov-4 dic),,3,2,,,,GitHub Actions contra SQLite y contra PostgreSQL + MongoDB reales,Sprint 6
+Task,,,,Flujo de integración continua,Done,Conatacoch\Sprint 6 · Nube y evaluación final (23 nov-4 dic),Matías Jeraldo,,,3,0,Development,,
+Task,,,,Pruebas contra motores reales en el computador,Done,Conatacoch\Sprint 6 · Nube y evaluación final (23 nov-4 dic),Gustavo Rojas,,,3,0,Development,,
+Feature,,Documentación y presentación,,,Done,Conatacoch,,,1,,,,,
+Product Backlog Item,,,Como docente quiero un informe final con el formato establecido,,Done,Conatacoch\Sprint 5 · Entrega y evaluación (16-20 nov),,5,1,,,,"Informe por criterio de la pauta, con diagramas y anexos de trazabilidad",Sprint 5
+Task,,,,Redacción del informe,Done,Conatacoch\Sprint 5 · Entrega y evaluación (16-20 nov),Francisco Soto,,,10,0,Documentation,,
+Task,,,,Diagramas 4+1 y modelo de datos,Done,Conatacoch\Sprint 5 · Entrega y evaluación (16-20 nov),Gustavo Rojas,,,6,0,Development,,
+Task,,,,Revisión cruzada del informe,Done,Conatacoch\Sprint 5 · Entrega y evaluación (16-20 nov),Eduardo Toro,,,3,0,Design,,
+Task,,,,"Planificación, daily, revisión y retrospectiva del sprint",Done,Conatacoch\Sprint 5 · Entrega y evaluación (16-20 nov),Francisco Soto,,,6,0,Documentation,,
+Product Backlog Item,,,Como cliente quiero una presentación clara de la propuesta,,Done,Conatacoch\Sprint 5 · Entrega y evaluación (16-20 nov),,3,1,,,,Presentación de 15 diapositivas y demostración en vivo de 5 minutos,Sprint 5
+Task,,,,Presentación para el cliente,Done,Conatacoch\Sprint 5 · Entrega y evaluación (16-20 nov),Francisco Soto,,,6,0,Documentation,,
+Task,,,,Guion de la demostración,Done,Conatacoch\Sprint 5 · Entrega y evaluación (16-20 nov),Eduardo Toro,,,2,0,Design,,
+Task,,,,Ensayo con cronómetro,Done,Conatacoch\Sprint 5 · Entrega y evaluación (16-20 nov),Francisco Soto,,,2,0,Documentation,,

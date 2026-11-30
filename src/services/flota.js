@@ -83,12 +83,17 @@ export function entrar({ turno, vehiculo, conductor, origen = 'simulado', progre
     progreso_m: progreso,
     sentido,
     origen,
+    // Con GPS real, el colectivo no se muestra hasta recibir su primera posición: así nunca
+    // aparece en el inicio del trazado si en realidad está en otra parte.
+    gps_fijo: origen !== 'gps',
     fuera_de_ruta: false,
     actualizado: new Date().toISOString(),
   };
   enRuta.set(vehiculo.id, estado);
-  guardarTelemetria(estado);
-  eventos.emit('vehiculo', estado);
+  if (estado.gps_fijo) {
+    guardarTelemetria(estado);
+    eventos.emit('vehiculo', estado);
+  }
   return estado;
 }
 
@@ -105,6 +110,7 @@ export function cambiarCupos(vehiculoId, cupos) {
   const estado = enRuta.get(vehiculoId);
   if (!estado) return null;
   estado.cupos = cupos;
+  if (!estado.gps_fijo) return estado; // se publicará con su primera posición real
   estado.actualizado = new Date().toISOString();
   guardarTelemetria(estado);
   eventos.emit('vehiculo', estado);
@@ -143,7 +149,8 @@ export function reportarGps(vehiculoId, { lat, lng }) {
   const segundos = Math.max(1, (ahora - Date.parse(estado.actualizado)) / 1000);
   const salto = distanciaMetros({ lat: estado.lat, lng: estado.lng }, { lat, lng });
   const velocidad = (salto / segundos) * 3.6;
-  if (estado.origen === 'gps' && velocidad > config.negocio.velocidadMaximaKmh) {
+  // La primera posición real se acepta siempre: no hay un punto anterior con qué compararla.
+  if (estado.origen === 'gps' && estado.gps_fijo && velocidad > config.negocio.velocidadMaximaKmh) {
     return { rechazado: true, motivo: 'velocidad_imposible', velocidad_kmh: Math.round(velocidad) };
   }
   const proyeccion = proyectarEnPolilinea(trazado.puntos, { lat, lng });
@@ -153,8 +160,9 @@ export function reportarGps(vehiculoId, { lat, lng }) {
     lng,
     sentido: proyeccion.progreso >= estado.progreso_m ? 1 : -1,
     progreso_m: proyeccion.progreso,
-    velocidad_kmh: estado.origen === 'gps' ? Math.round(velocidad) : 0,
+    velocidad_kmh: estado.origen === 'gps' && estado.gps_fijo ? Math.round(velocidad) : 0,
     origen: 'gps',
+    gps_fijo: true,
     fuera_de_ruta: fuera,
     distancia_trazado_m: Math.round(proyeccion.distancia),
     actualizado: new Date(ahora).toISOString(),
@@ -166,5 +174,7 @@ export function reportarGps(vehiculoId, { lat, lng }) {
 
 export const obtener = (vehiculoId) => enRuta.get(vehiculoId) ?? null;
 export const deTrazado = (trazadoId) => [...enRuta.values()].filter((v) => v.trazado_id === trazadoId);
+/** Lo que ven los pasajeros: solo vehículos con una posición conocida. */
+export const visiblesDeTrazado = (trazadoId) => deTrazado(trazadoId).filter((v) => v.gps_fijo);
 export const todos = () => [...enRuta.values()];
 export const vaciar = () => enRuta.clear();

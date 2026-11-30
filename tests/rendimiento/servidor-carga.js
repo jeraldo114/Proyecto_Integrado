@@ -18,7 +18,7 @@ iniciarTiempoReal(servidor);
 await new Promise((r) => servidor.listen({ port: 0, host: '127.0.0.1', backlog: 2048 }, r));
 const url = `http://127.0.0.1:${servidor.address().port}`;
 
-activarFlotaDemo();
+await activarFlotaDemo();
 const tokenPasajero = await entrar(app, CUENTAS_DEMO.pasajero);
 const tokenConductor = await entrar(app, CUENTAS_DEMO.conductor);
 await fetch(`${url}/api/turno/iniciar`, {

@@ -53,14 +53,14 @@ function conductoresDemo() {
 }
 
 /** Pone en recorrido a la flota de demostración, repartida a lo largo de sus trazados. */
-export function activarFlotaDemo() {
+export async function activarFlotaDemo() {
   let activados = 0;
-  for (const conductor of conductoresDemo()) {
-    const abierto = sql('SELECT vehiculo_id FROM turnos WHERE conductor_id = ? AND fin IS NULL').get(conductor.id);
+  for (const conductor of await conductoresDemo()) {
+    const abierto = await sql('SELECT vehiculo_id FROM turnos WHERE conductor_id = ? AND fin IS NULL').get(conductor.id);
     let vehiculoId = abierto?.vehiculo_id;
     if (!abierto) {
       try {
-        vehiculoId = iniciarTurno(conductor).vehiculo_id;
+        vehiculoId = (await iniciarTurno(conductor)).vehiculo_id;
         activados++;
       } catch {
         continue;
@@ -71,31 +71,31 @@ export function activarFlotaDemo() {
     const largo = obtenerTrazado(vivo.trazado_id).largo_m;
     flota.moverSimulado(vehiculoId, { progreso: Math.random() * largo, sentido: Math.random() < 0.5 ? 1 : -1, velocidad: 30 });
     const cupos = Math.floor(Math.random() * (vivo.capacidad + 1));
-    actualizarCupos(conductor, cupos);
+    await actualizarCupos(conductor, cupos);
   }
   return activados;
 }
 
 /** Simula que suben o bajan pasajeros en la flota de demostración. */
-function variarCuposDemo() {
-  const candidatos = conductoresDemo();
+async function variarCuposDemo() {
+  const candidatos = await conductoresDemo();
   if (!candidatos.length) return;
   const conductor = candidatos[Math.floor(Math.random() * candidatos.length)];
-  const turno = sql('SELECT vehiculo_id, cupos_disponibles FROM turnos WHERE conductor_id = ? AND fin IS NULL').get(conductor.id);
+  const turno = await sql('SELECT vehiculo_id, cupos_disponibles FROM turnos WHERE conductor_id = ? AND fin IS NULL').get(conductor.id);
   if (!turno) return;
   const vivo = flota.obtener(turno.vehiculo_id);
   if (!vivo) return;
   const cambio = Math.random() < 0.5 ? -1 : 1;
   const cupos = Math.max(0, Math.min(vivo.capacidad, turno.cupos_disponibles + cambio));
-  if (cupos !== turno.cupos_disponibles) actualizarCupos(conductor, cupos);
+  if (cupos !== turno.cupos_disponibles) await actualizarCupos(conductor, cupos);
 }
 
-export function iniciarSimulador() {
+export async function iniciarSimulador() {
   const intervalo = config.tiempoReal.intervaloMs;
   const temporizadores = [setInterval(() => paso(intervalo / 1000), intervalo)];
   if (config.tiempoReal.flotaDemo) {
-    activarFlotaDemo();
-    temporizadores.push(setInterval(variarCuposDemo, 7000));
+    await activarFlotaDemo();
+    temporizadores.push(setInterval(() => variarCuposDemo().catch((e) => console.error('[simulador]', e.message)), 7000));
   }
   for (const t of temporizadores) t.unref();
   return { detener: () => temporizadores.forEach(clearInterval) };

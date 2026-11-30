@@ -16,7 +16,7 @@ before(async () => {
   app = await prepararApp();
   conductor = cliente(app, await entrar(app, CUENTAS_DEMO.conductor));
   pasajero = cliente(app, await entrar(app, CUENTAS_DEMO.pasajero));
-  vehiculo = vehiculoDe(CUENTAS_DEMO.conductor);
+  vehiculo = (await vehiculoDe(CUENTAS_DEMO.conductor));
   trazado = obtenerTrazado(vehiculo.trazado_id);
 });
 
@@ -42,7 +42,7 @@ describe('Trazados visibles para el pasajero', () => {
   test('un trazado inexistente responde 404 y un id no numérico 400', async () => {
     assert.equal((await pasajero.get('/trazados/9999')).status, 404);
     assert.equal((await pasajero.get('/trazados/1;DROP TABLE usuarios')).status, 400);
-    assert.ok(sql('SELECT COUNT(*) AS n FROM usuarios').get().n > 0);
+    assert.ok((await sql('SELECT COUNT(*) AS n FROM usuarios').get()).n > 0);
   });
 });
 
@@ -75,12 +75,12 @@ describe('Turno y cupos del conductor (HU-02)', () => {
     const res = await conductor.post('/turno/iniciar');
     assert.equal(res.status, 409);
     assert.equal(res.body.error.codigo, 'turno_abierto');
-    assert.equal(sql('SELECT COUNT(*) AS n FROM turnos WHERE conductor_id = ? AND fin IS NULL').get(idDe(CUENTAS_DEMO.conductor)).n, 1);
+    assert.equal((await sql('SELECT COUNT(*) AS n FROM turnos WHERE conductor_id = ? AND fin IS NULL').get(await idDe(CUENTAS_DEMO.conductor))).n, 1);
   });
 
-  test('la base impide dos turnos abiertos para el mismo vehículo aunque el código fallara', () => {
-    assert.throws(
-      () => sql('INSERT INTO turnos (vehiculo_id, conductor_id, trazado_id, cupos_disponibles) VALUES (?, ?, ?, 4)').run(vehiculo.id, idDe(CUENTAS_DEMO.conductor), trazado.id),
+  test('la base impide dos turnos abiertos para el mismo vehículo aunque el código fallara', async () => {
+    await assert.rejects(
+      async () => sql('INSERT INTO turnos (vehiculo_id, conductor_id, trazado_id, cupos_disponibles) VALUES (?, ?, ?, 4)').run(vehiculo.id, (await idDe(CUENTAS_DEMO.conductor)), trazado.id),
       /constraint/i,
     );
   });
@@ -91,7 +91,7 @@ describe('Turno y cupos del conductor (HU-02)', () => {
       assert.equal(res.status, 200);
       assert.equal((await flotaVisible())[0].cupos, cupos);
     }
-    assert.equal(sql('SELECT cupos_disponibles FROM turnos WHERE vehiculo_id = ? AND fin IS NULL').get(vehiculo.id).cupos_disponibles, 2);
+    assert.equal((await sql('SELECT cupos_disponibles FROM turnos WHERE vehiculo_id = ? AND fin IS NULL').get(vehiculo.id)).cupos_disponibles, 2);
   });
 
   test('rechaza cupos fuera de rango, decimales, texto y campos desconocidos (400)', async () => {
@@ -217,8 +217,8 @@ describe('Fin de turno: desconexión ética del rastreo', () => {
     assert.equal(await telemetria.countAsync({ patente: vehiculo.patente }), antes, 'no se guardó ninguna posición nueva');
   });
 
-  test('el turno queda cerrado con hora de término', () => {
-    const turno = sql('SELECT inicio, fin FROM turnos WHERE vehiculo_id = ? ORDER BY id DESC LIMIT 1').get(vehiculo.id);
+  test('el turno queda cerrado con hora de término', async () => {
+    const turno = (await sql('SELECT inicio, fin FROM turnos WHERE vehiculo_id = ? ORDER BY id DESC LIMIT 1').get(vehiculo.id));
     assert.ok(turno.fin >= turno.inicio);
   });
 });

@@ -42,8 +42,8 @@ function leerCookies(req) {
   return salida;
 }
 
-function abrirSesion(res, usuario) {
-  const refresh = sesiones.crearRefresh(usuario.id);
+async function abrirSesion(res, usuario) {
+  const refresh = await sesiones.crearRefresh(usuario.id);
   res.cookie(nombreCookie(usuario.rol), refresh.token, opcionesCookie(refresh.expira));
   return {
     access_token: sesiones.firmarAcceso(usuario),
@@ -60,7 +60,7 @@ rutasAuth.post(
     const usuario = await crearUsuario({ ...req.datos.body, rol: 'pasajero' });
     req.usuario = usuario;
     auditar(req, 'registro', 'usuarios', { rol: 'pasajero' });
-    res.status(201).json(abrirSesion(res, usuario));
+    res.status(201).json(await abrirSesion(res, usuario));
   },
 );
 
@@ -71,7 +71,7 @@ rutasAuth.post(
   limiteLogin,
   async (req, res) => {
     const { email: correo, contrasena: clave } = req.datos.body;
-    const usuario = buscarPorEmail(correo);
+    const usuario = await buscarPorEmail(correo);
     const coincide = usuario ? await compararContrasena(clave, usuario.hash_contrasena) : await compararSenuelo(clave);
     if (!usuario || !coincide) {
       auditar(req, 'login_fallido', 'sesiones', { email: correo });
@@ -85,7 +85,7 @@ rutasAuth.post(
     }
     req.usuario = usuario;
     auditar(req, 'login', 'sesiones', {});
-    res.json(abrirSesion(res, usuario));
+    res.json(await abrirSesion(res, usuario));
   },
 );
 
@@ -96,7 +96,7 @@ rutasAuth.post(
   limiteLogin,
   async (req, res) => {
     const datos = sesiones.verificarToken(req.datos.body.mfa_token, 'mfa');
-    const usuario = sql('SELECT * FROM usuarios WHERE id = ?').get(datos.id);
+    const usuario = await sql('SELECT * FROM usuarios WHERE id = ?').get(datos.id);
     if (!usuario?.mfa_secreto || usuario.estado === 'suspendido') throw noAutenticado('Verificación no válida');
     if (!verificarTotp(descifrar(usuario.mfa_secreto), req.datos.body.codigo)) {
       auditar(req, 'mfa_fallido', 'sesiones', { usuario_id: usuario.id });
@@ -104,27 +104,27 @@ rutasAuth.post(
     }
     req.usuario = usuario;
     auditar(req, 'login', 'sesiones', { mfa: true });
-    res.json(abrirSesion(res, usuario));
+    res.json(await abrirSesion(res, usuario));
   },
 );
 
 // ---- Renovación silenciosa del token de acceso ----
-rutasAuth.post('/refresh', validar({ body: z.strictObject({ rol: z.enum(ROLES).optional() }) }), (req, res) => {
+rutasAuth.post('/refresh', validar({ body: z.strictObject({ rol: z.enum(ROLES).optional() }) }), async (req, res) => {
   const cookies = leerCookies(req);
   const disponibles = ROLES.filter((r) => cookies[nombreCookie(r)]);
   const rol = req.datos.body.rol ?? (disponibles.length === 1 ? disponibles[0] : null);
   const token = rol ? cookies[nombreCookie(rol)] : null;
   if (!token) throw noAutenticado('No hay una sesión activa');
 
-  const resultado = sesiones.rotarRefresh(token);
+  const resultado = await sesiones.rotarRefresh(token);
   if (resultado.reutilizado) {
     res.clearCookie(nombreCookie(rol), opcionesCookie());
     auditar(req, 'refresh_reutilizado', 'sesiones', { usuario_id: resultado.usuarioId });
     throw noAutenticado('Detectamos un uso inusual de tu sesión. Inicia sesión nuevamente.');
   }
-  const usuario = sql('SELECT * FROM usuarios WHERE id = ?').get(resultado.usuarioId);
+  const usuario = await sql('SELECT * FROM usuarios WHERE id = ?').get(resultado.usuarioId);
   if (!usuario || usuario.estado === 'suspendido' || usuario.rol !== rol) {
-    sesiones.revocarRefresh(resultado.nuevo.token);
+    await sesiones.revocarRefresh(resultado.nuevo.token);
     res.clearCookie(nombreCookie(rol), opcionesCookie());
     throw noAutenticado('Tu sesión ya no es válida');
   }
@@ -133,18 +133,18 @@ rutasAuth.post('/refresh', validar({ body: z.strictObject({ rol: z.enum(ROLES).o
 });
 
 // ---- Cierre de sesión: revoca el refresh token en el servidor ----
-rutasAuth.post('/logout', validar({ body: z.strictObject({ rol: z.enum(ROLES).optional() }) }), (req, res) => {
+rutasAuth.post('/logout', validar({ body: z.strictObject({ rol: z.enum(ROLES).optional() }) }), async (req, res) => {
   const cookies = leerCookies(req);
   const roles = req.datos.body.rol ? [req.datos.body.rol] : ROLES;
   for (const rol of roles) {
     const token = cookies[nombreCookie(rol)];
-    if (token) sesiones.revocarRefresh(token);
+    if (token) await sesiones.revocarRefresh(token);
     res.clearCookie(nombreCookie(rol), opcionesCookie());
   }
   res.status(204).end();
 });
 
-rutasAuth.get('/yo', autenticar, (req, res) => {
-  const usuario = sql('SELECT * FROM usuarios WHERE id = ?').get(req.usuario.id);
+rutasAuth.get('/yo', autenticar, async (req, res) => {
+  const usuario = await sql('SELECT * FROM usuarios WHERE id = ?').get(req.usuario.id);
   res.json({ usuario: perfil(usuario) });
 });

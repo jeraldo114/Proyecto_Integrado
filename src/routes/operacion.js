@@ -20,25 +20,25 @@ rutasOperacion.use(autenticar);
 
 const soloConductor = autorizar(ROLES.CONDUCTOR);
 
-rutasOperacion.get('/turno', soloConductor, (req, res) => {
-  res.json(estadoConductor(req.usuario));
+rutasOperacion.get('/turno', soloConductor, async (req, res) => {
+  res.json(await estadoConductor(req.usuario));
 });
 
 rutasOperacion.post(
   '/turno/iniciar',
   soloConductor,
   validar({ body: z.strictObject({ origen: z.enum(['simulado', 'gps']).default('simulado') }) }),
-  (req, res) => {
-    const turno = iniciarTurno(req.usuario, req.datos.body);
+  async (req, res) => {
+    const turno = await iniciarTurno(req.usuario, req.datos.body);
     auditar(req, 'iniciar_turno', 'turnos', { turno_id: turno.id, vehiculo_id: turno.vehiculo_id });
-    res.status(201).json(estadoConductor(req.usuario));
+    res.status(201).json(await estadoConductor(req.usuario));
   },
 );
 
-rutasOperacion.post('/turno/finalizar', soloConductor, (req, res) => {
-  const resumen = finalizarTurno(req.usuario);
+rutasOperacion.post('/turno/finalizar', soloConductor, async (req, res) => {
+  const resumen = await finalizarTurno(req.usuario);
   auditar(req, 'finalizar_turno', 'turnos', resumen);
-  res.json({ ...estadoConductor(req.usuario), resumen });
+  res.json({ ...(await estadoConductor(req.usuario)), resumen });
 });
 
 rutasOperacion.put(
@@ -51,8 +51,8 @@ rutasOperacion.put(
       registrado_en: z.iso.datetime().optional(),
     }),
   }),
-  (req, res) => {
-    res.json(actualizarCupos(req.usuario, req.datos.body.cupos));
+  async (req, res) => {
+    res.json(await actualizarCupos(req.usuario, req.datos.body.cupos));
   },
 );
 
@@ -61,8 +61,8 @@ rutasOperacion.post(
   '/turno/ubicacion',
   soloConductor,
   validar({ body: z.strictObject({ lat: latitud, lng: longitud, precision_m: z.number().min(0).max(5000).optional() }) }),
-  (req, res) => {
-    const estado = estadoConductor(req.usuario);
+  async (req, res) => {
+    const estado = await estadoConductor(req.usuario);
     if (!estado.turno) throw conflicto('Fuera de turno no se registra tu ubicación.', 'sin_turno');
     const resultado = flota.reportarGps(estado.turno.vehiculo_id, req.datos.body);
     if (resultado?.rechazado) {
@@ -74,22 +74,22 @@ rutasOperacion.post(
   },
 );
 
-rutasOperacion.get('/turno/recaudacion', soloConductor, (req, res) => {
-  res.json(recaudacion(req.usuario.id));
+rutasOperacion.get('/turno/recaudacion', soloConductor, async (req, res) => {
+  res.json(await recaudacion(req.usuario.id));
 });
 
 // ======================= Billetera y pagos =======================
 
-rutasOperacion.get('/billetera', autorizar(ROLES.PASAJERO, ROLES.CONDUCTOR), (req, res) => {
-  res.json(verBilletera(req.usuario.id));
+rutasOperacion.get('/billetera', autorizar(ROLES.PASAJERO, ROLES.CONDUCTOR), async (req, res) => {
+  res.json(await verBilletera(req.usuario.id));
 });
 
 rutasOperacion.post(
   '/billetera/recargas',
   autorizar(ROLES.PASAJERO),
   validar({ body: z.strictObject({ monto: z.number({ error: 'Indica el monto' }).int('El monto no lleva decimales').positive('El monto debe ser mayor que cero') }) }),
-  (req, res) => {
-    const resultado = recargar(req.usuario.id, req.datos.body.monto);
+  async (req, res) => {
+    const resultado = await recargar(req.usuario.id, req.datos.body.monto);
     auditar(req, 'recarga', 'billeteras', { monto: req.datos.body.monto });
     res.status(201).json(resultado);
   },
@@ -99,8 +99,8 @@ rutasOperacion.post(
   '/pagos',
   autorizar(ROLES.PASAJERO),
   validar({ body: z.strictObject({ vehiculo_id: id, codigo: z.uuid('Código de pago inválido').optional() }) }),
-  (req, res) => {
-    const resultado = pagarPasaje({
+  async (req, res) => {
+    const resultado = await pagarPasaje({
       pasajeroId: req.usuario.id,
       vehiculoId: req.datos.body.vehiculo_id,
       codigo: req.datos.body.codigo ?? randomUUID(),
@@ -114,8 +114,8 @@ rutasOperacion.post(
   },
 );
 
-rutasOperacion.get('/pagos', (req, res) => {
-  const pagos = listarPagos({ usuario: req.usuario });
+rutasOperacion.get('/pagos', async (req, res) => {
+  const pagos = await listarPagos({ usuario: req.usuario });
   // Minimización de datos: fuera del sindicato solo se muestra el primer nombre de la contraparte.
   const corto = (nombre) => String(nombre).split(' ')[0];
   res.json({

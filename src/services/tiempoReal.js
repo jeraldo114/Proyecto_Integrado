@@ -36,7 +36,7 @@ export function avisarParada(trazadoId, aviso) {
   return conCupos.size;
 }
 
-function alRecibir(ws, crudo) {
+async function alRecibir(ws, crudo) {
   let mensaje;
   try {
     mensaje = JSON.parse(crudo.toString());
@@ -47,7 +47,7 @@ function alRecibir(ws, crudo) {
   if (mensaje.tipo === 'autenticar') {
     try {
       const datos = verificarToken(String(mensaje.token ?? ''), 'acceso');
-      const usuario = sql('SELECT id, nombre, rol, estado FROM usuarios WHERE id = ?').get(datos.id);
+      const usuario = await sql('SELECT id, nombre, rol, estado FROM usuarios WHERE id = ?').get(datos.id);
       if (!usuario || usuario.estado === 'suspendido') throw new Error('cuenta no disponible');
       ws.sesion = { usuario, trazados: new Set() };
       clearTimeout(ws.temporizadorAuth);
@@ -66,7 +66,7 @@ function alRecibir(ws, crudo) {
     const trazadoId = Number(mensaje.trazado_id);
     if (!Number.isInteger(trazadoId) || trazadoId <= 0) return enviar(ws, { tipo: 'error', mensaje: 'Trazado inválido' });
     ws.sesion.trazados = new Set([trazadoId]); // un trazado a la vez: solo se envía lo que el usuario mira
-    return enviar(ws, { tipo: 'flota', trazado_id: trazadoId, vehiculos: flota.deTrazado(trazadoId).map(flota.vistaPublica) });
+    return enviar(ws, { tipo: 'flota', trazado_id: trazadoId, vehiculos: flota.visiblesDeTrazado(trazadoId).map(flota.vistaPublica) });
   }
   if (mensaje.tipo === 'desuscribir') {
     ws.sesion.trazados.clear();
@@ -82,7 +82,10 @@ export function iniciarTiempoReal(servidorHttp) {
   wss.on('connection', (ws) => {
     clientes.add(ws);
     ws.temporizadorAuth = setTimeout(() => ws.close(4401, 'sin autenticar'), 10000);
-    ws.on('message', (datos) => alRecibir(ws, datos));
+    // Los mensajes de una conexión se procesan en orden: "suscribir" nunca se adelanta a "autenticar".
+    ws.on('message', (datos) => {
+      ws.cola = (ws.cola ?? Promise.resolve()).then(() => alRecibir(ws, datos)).catch(() => ws.close(1011, 'error interno'));
+    });
     ws.on('error', () => {});
     ws.on('close', () => {
       clearTimeout(ws.temporizadorAuth);

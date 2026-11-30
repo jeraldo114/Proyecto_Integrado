@@ -34,8 +34,8 @@ function trazadoVisible(req, trazadoId) {
   return trazado;
 }
 
-rutasTrazados.get('/', (req, res) => {
-  const lista = listarTrazados({ soloActivos: req.usuario.rol !== ROLES.ADMIN });
+rutasTrazados.get('/', async (req, res) => {
+  const lista = await listarTrazados({ soloActivos: req.usuario.rol !== ROLES.ADMIN });
   res.json({ trazados: lista.map((t) => ({ ...t, en_recorrido: flota.deTrazado(t.id).length })) });
 });
 
@@ -43,8 +43,8 @@ rutasTrazados.get('/:id', validar({ params: paramsId }), (req, res) => {
   res.json({ trazado: trazadoVisible(req, req.datos.params.id) });
 });
 
-rutasTrazados.post('/', autorizar(ROLES.ADMIN), validar({ body: cuerpoTrazado }), (req, res) => {
-  const trazado = crearTrazado(req.datos.body);
+rutasTrazados.post('/', autorizar(ROLES.ADMIN), validar({ body: cuerpoTrazado }), async (req, res) => {
+  const trazado = await crearTrazado(req.datos.body);
   auditar(req, 'crear', 'trazados', { id: trazado.id, codigo: trazado.codigo });
   res.status(201).json({ trazado });
 });
@@ -53,15 +53,15 @@ rutasTrazados.put(
   '/:id',
   autorizar(ROLES.ADMIN),
   validar({ params: paramsId, body: cuerpoTrazado.partial().refine((c) => !c.paraderos || c.puntos, 'Para cambiar paraderos envía también el recorrido') }),
-  (req, res) => {
-    const trazado = actualizarTrazado(req.datos.params.id, req.datos.body);
+  async (req, res) => {
+    const trazado = await actualizarTrazado(req.datos.params.id, req.datos.body);
     auditar(req, 'actualizar', 'trazados', { id: trazado.id, campos: Object.keys(req.datos.body) });
     res.json({ trazado });
   },
 );
 
-rutasTrazados.delete('/:id', autorizar(ROLES.ADMIN), validar({ params: paramsId }), (req, res) => {
-  eliminarTrazado(req.datos.params.id);
+rutasTrazados.delete('/:id', autorizar(ROLES.ADMIN), validar({ params: paramsId }), async (req, res) => {
+  await eliminarTrazado(req.datos.params.id);
   auditar(req, 'eliminar', 'trazados', { id: req.datos.params.id });
   res.status(204).end();
 });
@@ -80,7 +80,7 @@ rutasTrazados.get(
       : null;
     if (req.datos.query.paradero_id && !paraderoElegido) throw noEncontrado('El paradero');
 
-    const vehiculos = flota.deTrazado(trazado.id).map((v) => {
+    const vehiculos = flota.visiblesDeTrazado(trazado.id).map((v) => {
       const publico = flota.vistaPublica(v);
       if (!paraderoElegido) return publico;
       const distancia = distanciaHastaParadero(v.progreso_m, v.sentido, paraderoElegido.progreso_m, trazado.largo_m);

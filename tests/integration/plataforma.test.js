@@ -122,7 +122,7 @@ describe('Canal en tiempo real (WebSocket)', () => {
     url = `ws://127.0.0.1:${servidor.address().port}/ws`;
     conductor = cliente(app, await entrar(app, CUENTAS_DEMO.conductor));
     pasajeroToken = await entrar(app, CUENTAS_DEMO.pasajero);
-    vehiculo = vehiculoDe(CUENTAS_DEMO.conductor);
+    vehiculo = (await vehiculoDe(CUENTAS_DEMO.conductor));
     await conductor.post('/turno/iniciar');
   });
 

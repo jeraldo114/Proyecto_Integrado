@@ -1,13 +1,14 @@
 -- =====================================================================
--- Plataforma Digital Conatacoch · Esquema para PRODUCCIÓN (PostgreSQL 15+)
+-- Plataforma Digital Conatacoch · Esquema de PRODUCCIÓN (PostgreSQL 15+, Azure Database for PostgreSQL)
 --
--- Es el MISMO modelo de schema.sql (prototipo en SQLite): mismas tablas, claves,
--- relaciones y reglas. Solo cambian los tipos propios de cada motor:
+-- La aplicación lo ejecuta sola la primera vez que se conecta a una base vacía
+-- (variable DATABASE_URL). Es el MISMO modelo de schema.sql (desarrollo en SQLite):
+-- mismas tablas, claves, relaciones y reglas. Solo cambian los tipos propios del motor:
 --   INTEGER AUTOINCREMENT -> BIGINT GENERATED ALWAYS AS IDENTITY
 --   TEXT (fechas ISO)     -> TIMESTAMPTZ
---   INTEGER 0/1           -> BOOLEAN
---   lat/lng REAL          -> DOUBLE PRECISION (o geography(Point) con PostGIS)
--- Este archivo documenta la migración; el prototipo no lo ejecuta.
+--   TEXT con valores fijos -> tipos ENUM
+--   lat/lng REAL          -> DOUBLE PRECISION
+-- No usa extensiones: funciona en cualquier PostgreSQL administrado sin configuración extra.
 -- =====================================================================
 
 CREATE TYPE rol_usuario     AS ENUM ('admin', 'conductor', 'pasajero');
@@ -18,7 +19,7 @@ CREATE TYPE tipo_movimiento AS ENUM ('recarga', 'pago', 'cobro');
 CREATE TABLE usuarios (
   id              BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   nombre          VARCHAR(80)  NOT NULL CHECK (char_length(nombre) >= 2),
-  email           CITEXT       NOT NULL UNIQUE,            -- requiere: CREATE EXTENSION citext
+  email           VARCHAR(254) NOT NULL UNIQUE CHECK (email = lower(email)), -- la aplicación lo guarda en minúsculas
   telefono        VARCHAR(13),
   rut_cifrado     TEXT,                                    -- AES-256-GCM (cifrado en la aplicación)
   rut_indice      CHAR(64)     UNIQUE,                     -- índice ciego HMAC-SHA256
@@ -40,7 +41,7 @@ CREATE TABLE trazados (
   color     CHAR(7)     NOT NULL DEFAULT '#E6A700' CHECK (color ~ '^#[0-9A-Fa-f]{6}$'),
   tarifa    INTEGER     NOT NULL CHECK (tarifa BETWEEN 100 AND 10000),
   largo_m   INTEGER     NOT NULL DEFAULT 0 CHECK (largo_m >= 0),
-  activo    BOOLEAN     NOT NULL DEFAULT TRUE,
+  activo    SMALLINT    NOT NULL DEFAULT 1 CHECK (activo IN (0, 1)),
   creado_en TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 

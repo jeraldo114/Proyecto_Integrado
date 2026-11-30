@@ -18,16 +18,16 @@ before(async () => {
 });
 
 describe('Flota de demostración y simulador GPS', () => {
-  test('pone en recorrido a los 7 colectivos de demostración, repartidos en sus trazados', () => {
-    assert.equal(activarFlotaDemo(), 7);
+  test('pone en recorrido a los 7 colectivos de demostración, repartidos en sus trazados', async () => {
+    assert.equal((await activarFlotaDemo()), 7);
     assert.equal(flota.todos().length, 7);
     assert.deepEqual([1, 2, 3].map((id) => flota.deTrazado(id).length), [3, 2, 2]);
-    assert.equal(activarFlotaDemo(), 0, 'no abre turnos duplicados si se llama de nuevo');
+    assert.equal((await activarFlotaDemo()), 0, 'no abre turnos duplicados si se llama de nuevo');
   });
 
   test('cada paso mueve a los vehículos y nunca los saca de su trazado (polilínea estricta)', async () => {
     const antes = new Map(flota.todos().map((v) => [v.vehiculo_id, v.progreso_m]));
-    const simulador = iniciarSimulador();
+    const simulador = await iniciarSimulador();
     await esperar(260);
     simulador.detener();
 
@@ -63,13 +63,13 @@ describe('Flota de demostración y simulador GPS', () => {
     assert.ok(vehiculos.every((v) => v.cupos >= 0 && v.cupos <= v.capacidad));
   });
 
-  test('tras un reinicio del servidor, los turnos abiertos vuelven al mapa (continuidad)', () => {
-    const abiertos = sql('SELECT COUNT(*) AS n FROM turnos WHERE fin IS NULL').get().n;
+  test('tras un reinicio del servidor, los turnos abiertos vuelven al mapa (continuidad)', async () => {
+    const abiertos = (await sql('SELECT COUNT(*) AS n FROM turnos WHERE fin IS NULL').get()).n;
     flota.vaciar(); // simula que el proceso se reinició y perdió su memoria
     assert.equal(flota.todos().length, 0);
-    assert.equal(restaurarTurnosAbiertos(), abiertos);
+    assert.equal((await restaurarTurnosAbiertos()), abiertos);
     assert.equal(flota.todos().length, 7);
-    const cupos = sql('SELECT vehiculo_id, cupos_disponibles FROM turnos WHERE fin IS NULL').all();
+    const cupos = (await sql('SELECT vehiculo_id, cupos_disponibles FROM turnos WHERE fin IS NULL').all());
     for (const t of cupos) assert.equal(flota.obtener(t.vehiculo_id).cupos, t.cupos_disponibles, 'los cupos se recuperan de la base relacional');
   });
 });

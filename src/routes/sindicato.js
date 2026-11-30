@@ -3,7 +3,7 @@
  * y auditoría. Aquí se valida quién puede operar (REQ-F01: sin "colectivos piratas").
  */
 import { Router } from 'express';
-import { sql, transaccion, esErrorDeRestriccion } from '../db/sql.js';
+import { sql, transaccion, esErrorDeRestriccion, ahoraIso } from '../db/sql.js';
 import { retroalimentacion } from '../db/nosql.js';
 import { ocupacion } from '../lib/cupos.js';
 import { tokenAleatorio } from '../lib/cifrado.js';
@@ -20,8 +20,8 @@ rutasSindicato.use(autenticar, autorizar(ROLES.ADMIN));
 
 // ======================= Conductores =======================
 
-rutasSindicato.get('/conductores', (req, res) => {
-  res.json({ conductores: listarConductores().map((c) => vistaConductor(c, { rutCompleto: true })) });
+rutasSindicato.get('/conductores', async (req, res) => {
+  res.json({ conductores: (await listarConductores()).map((c) => vistaConductor(c, { rutCompleto: true })) });
 });
 
 rutasSindicato.post(
@@ -33,15 +33,15 @@ rutasSindicato.post(
     const temporal = datos.contrasena ? null : `${tokenAleatorio(9)}7a`;
     const usuario = await crearUsuario({ ...datos, contrasena: datos.contrasena ?? temporal, rol: 'conductor', estado: 'pendiente' });
     auditar(req, 'crear', 'conductores', { id: usuario.id });
-    res.status(201).json({ conductor: vistaConductor(exigirConductor(usuario.id), { rutCompleto: true }), contrasena_temporal: temporal });
+    res.status(201).json({ conductor: vistaConductor(await exigirConductor(usuario.id), { rutCompleto: true }), contrasena_temporal: temporal });
   },
 );
 
 rutasSindicato.put(
   '/conductores/:id',
   validar({ params: paramsId, body: z.strictObject({ nombre: texto(2, 80, 'El nombre'), email, rut, telefono }).partial() }),
-  (req, res) => {
-    const conductor = actualizarConductor(req.datos.params.id, req.datos.body);
+  async (req, res) => {
+    const conductor = await actualizarConductor(req.datos.params.id, req.datos.body);
     auditar(req, 'actualizar', 'conductores', { id: conductor.id, campos: Object.keys(req.datos.body) });
     res.json({ conductor: vistaConductor(conductor, { rutCompleto: true }) });
   },
@@ -51,29 +51,29 @@ rutasSindicato.put(
 rutasSindicato.patch(
   '/conductores/:id/estado',
   validar({ params: paramsId, body: z.strictObject({ estado: z.enum(['pendiente', 'activo', 'suspendido']) }) }),
-  (req, res) => {
-    const conductor = exigirConductor(req.datos.params.id);
+  async (req, res) => {
+    const conductor = await exigirConductor(req.datos.params.id);
     const { estado } = req.datos.body;
-    sql("UPDATE usuarios SET estado = ?, actualizado_en = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?").run(estado, conductor.id);
+    await sql('UPDATE usuarios SET estado = ?, actualizado_en = ? WHERE id = ?').run(estado, ahoraIso(), conductor.id);
     if (estado === 'suspendido') {
-      revocarTodos(conductor.id);
-      const turno = sql('SELECT id, vehiculo_id FROM turnos WHERE conductor_id = ? AND fin IS NULL').get(conductor.id);
+      await revocarTodos(conductor.id);
+      const turno = await sql('SELECT id, vehiculo_id FROM turnos WHERE conductor_id = ? AND fin IS NULL').get(conductor.id);
       if (turno) {
-        sql("UPDATE turnos SET fin = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?").run(turno.id);
+        await sql('UPDATE turnos SET fin = ? WHERE id = ?').run(ahoraIso(), turno.id);
         flota.salir(turno.vehiculo_id);
       }
     }
     auditar(req, 'cambiar_estado', 'conductores', { id: conductor.id, de: conductor.estado, a: estado });
-    res.json({ conductor: vistaConductor(exigirConductor(conductor.id), { rutCompleto: true }) });
+    res.json({ conductor: vistaConductor(await exigirConductor(conductor.id), { rutCompleto: true }) });
   },
 );
 
-rutasSindicato.delete('/conductores/:id', validar({ params: paramsId }), (req, res) => {
-  const conductor = exigirConductor(req.datos.params.id);
-  if (sql('SELECT 1 FROM turnos WHERE conductor_id = ?').get(conductor.id)) {
+rutasSindicato.delete('/conductores/:id', validar({ params: paramsId }), async (req, res) => {
+  const conductor = await exigirConductor(req.datos.params.id);
+  if (await sql('SELECT 1 FROM turnos WHERE conductor_id = ?').get(conductor.id)) {
     throw conflicto('El conductor tiene historial de turnos. Suspéndelo en lugar de eliminarlo.', 'conductor_con_historial');
   }
-  sql('DELETE FROM usuarios WHERE id = ?').run(conductor.id);
+  await sql('DELETE FROM usuarios WHERE id = ?').run(conductor.id);
   auditar(req, 'eliminar', 'conductores', { id: conductor.id });
   res.status(204).end();
 });
@@ -89,8 +89,8 @@ const SELECT_VEHICULO = `SELECT v.id, v.patente, v.marca, v.modelo, v.anio, v.ca
 
 const vistaVehiculo = (v) => ({ ...v, en_recorrido: Boolean(flota.obtener(v.id)) });
 
-function exigirVehiculo(vehiculoId) {
-  const v = sql(`${SELECT_VEHICULO} WHERE v.id = ?`).get(vehiculoId);
+async function exigirVehiculo(vehiculoId) {
+  const v = await sql(`${SELECT_VEHICULO} WHERE v.id = ?`).get(vehiculoId);
   if (!v) throw noEncontrado('El vehículo');
   return v;
 }
@@ -105,10 +105,10 @@ const cuerpoVehiculo = z.strictObject({
   conductor_id: id.nullable().optional(),
 });
 
-function comprobarReferencias({ trazado_id, conductor_id }) {
-  if (trazado_id !== undefined && !sql('SELECT 1 FROM trazados WHERE id = ?').get(trazado_id)) throw noEncontrado('El trazado');
+async function comprobarReferencias({ trazado_id, conductor_id }) {
+  if (trazado_id !== undefined && !(await sql('SELECT 1 FROM trazados WHERE id = ?').get(trazado_id))) throw noEncontrado('El trazado');
   if (conductor_id) {
-    if (!sql("SELECT 1 FROM usuarios WHERE id = ? AND rol = 'conductor'").get(conductor_id)) throw noEncontrado('El conductor');
+    if (!(await sql("SELECT 1 FROM usuarios WHERE id = ? AND rol = 'conductor'").get(conductor_id))) throw noEncontrado('El conductor');
   }
 }
 
@@ -118,82 +118,83 @@ function traducirRestriccion(error) {
   return error;
 }
 
-rutasSindicato.get('/vehiculos', (req, res) => {
-  res.json({ vehiculos: sql(`${SELECT_VEHICULO} ORDER BY v.patente`).all().map(vistaVehiculo) });
+rutasSindicato.get('/vehiculos', async (req, res) => {
+  res.json({ vehiculos: (await sql(`${SELECT_VEHICULO} ORDER BY v.patente`).all()).map(vistaVehiculo) });
 });
 
-rutasSindicato.post('/vehiculos', validar({ body: cuerpoVehiculo }), (req, res) => {
+rutasSindicato.post('/vehiculos', validar({ body: cuerpoVehiculo }), async (req, res) => {
   const d = req.datos.body;
-  comprobarReferencias(d);
+  await comprobarReferencias(d);
+  let nuevoId;
   try {
-    const { lastInsertRowid } = sql(
-      'INSERT INTO vehiculos (patente, marca, modelo, anio, capacidad_maxima, trazado_id, conductor_id) VALUES (?, ?, ?, ?, ?, ?, ?)',
-    ).run(d.patente, d.marca, d.modelo, d.anio, d.capacidad_maxima, d.trazado_id, d.conductor_id ?? null);
-    auditar(req, 'crear', 'vehiculos', { id: Number(lastInsertRowid), patente: d.patente });
-    res.status(201).json({ vehiculo: vistaVehiculo(exigirVehiculo(Number(lastInsertRowid))) });
+    ({ id: nuevoId } = await sql(
+      'INSERT INTO vehiculos (patente, marca, modelo, anio, capacidad_maxima, trazado_id, conductor_id) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id',
+    ).get(d.patente, d.marca, d.modelo, d.anio, d.capacidad_maxima, d.trazado_id, d.conductor_id ?? null));
   } catch (error) {
     throw traducirRestriccion(error);
   }
+  auditar(req, 'crear', 'vehiculos', { id: nuevoId, patente: d.patente });
+  res.status(201).json({ vehiculo: vistaVehiculo(await exigirVehiculo(nuevoId)) });
 });
 
-rutasSindicato.put('/vehiculos/:id', validar({ params: paramsId, body: cuerpoVehiculo.partial() }), (req, res) => {
-  const actual = exigirVehiculo(req.datos.params.id);
+rutasSindicato.put('/vehiculos/:id', validar({ params: paramsId, body: cuerpoVehiculo.partial() }), async (req, res) => {
+  const actual = await exigirVehiculo(req.datos.params.id);
   const d = req.datos.body;
-  comprobarReferencias(d);
+  await comprobarReferencias(d);
   if (flota.obtener(actual.id) && (d.trazado_id !== undefined || d.conductor_id !== undefined || d.capacidad_maxima !== undefined)) {
     throw conflicto('El vehículo está en recorrido. Espera al fin del turno para reasignarlo.', 'vehiculo_en_recorrido');
   }
   const nuevo = { ...actual, ...d };
   try {
-    sql('UPDATE vehiculos SET patente = ?, marca = ?, modelo = ?, anio = ?, capacidad_maxima = ?, trazado_id = ?, conductor_id = ? WHERE id = ?').run(
+    await sql('UPDATE vehiculos SET patente = ?, marca = ?, modelo = ?, anio = ?, capacidad_maxima = ?, trazado_id = ?, conductor_id = ? WHERE id = ?').run(
       nuevo.patente, nuevo.marca, nuevo.modelo, nuevo.anio, nuevo.capacidad_maxima, nuevo.trazado_id, nuevo.conductor_id ?? null, actual.id,
     );
   } catch (error) {
     throw traducirRestriccion(error);
   }
   auditar(req, 'actualizar', 'vehiculos', { id: actual.id, campos: Object.keys(d) });
-  res.json({ vehiculo: vistaVehiculo(exigirVehiculo(actual.id)) });
+  res.json({ vehiculo: vistaVehiculo(await exigirVehiculo(actual.id)) });
 });
 
 rutasSindicato.patch(
   '/vehiculos/:id/estado',
   validar({ params: paramsId, body: z.strictObject({ estado: z.enum(['pendiente', 'validado', 'suspendido']) }) }),
-  (req, res) => {
-    const actual = exigirVehiculo(req.datos.params.id);
+  async (req, res) => {
+    const actual = await exigirVehiculo(req.datos.params.id);
     const { estado } = req.datos.body;
-    transaccion(() => {
-      sql('UPDATE vehiculos SET estado = ? WHERE id = ?').run(estado, actual.id);
+    await transaccion(async () => {
+      await sql('UPDATE vehiculos SET estado = ? WHERE id = ?').run(estado, actual.id);
       if (estado !== 'validado') {
-        sql("UPDATE turnos SET fin = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE vehiculo_id = ? AND fin IS NULL").run(actual.id);
+        await sql('UPDATE turnos SET fin = ? WHERE vehiculo_id = ? AND fin IS NULL').run(ahoraIso(), actual.id);
       }
     });
     if (estado !== 'validado') flota.salir(actual.id);
     auditar(req, 'cambiar_estado', 'vehiculos', { id: actual.id, patente: actual.patente, de: actual.estado, a: estado });
-    res.json({ vehiculo: vistaVehiculo(exigirVehiculo(actual.id)) });
+    res.json({ vehiculo: vistaVehiculo(await exigirVehiculo(actual.id)) });
   },
 );
 
-rutasSindicato.delete('/vehiculos/:id', validar({ params: paramsId }), (req, res) => {
-  const actual = exigirVehiculo(req.datos.params.id);
-  if (sql('SELECT 1 FROM turnos WHERE vehiculo_id = ?').get(actual.id)) {
+rutasSindicato.delete('/vehiculos/:id', validar({ params: paramsId }), async (req, res) => {
+  const actual = await exigirVehiculo(req.datos.params.id);
+  if (await sql('SELECT 1 FROM turnos WHERE vehiculo_id = ?').get(actual.id)) {
     throw conflicto('El vehículo tiene historial de turnos. Suspéndelo en lugar de eliminarlo.', 'vehiculo_con_historial');
   }
-  sql('DELETE FROM vehiculos WHERE id = ?').run(actual.id);
+  await sql('DELETE FROM vehiculos WHERE id = ?').run(actual.id);
   auditar(req, 'eliminar', 'vehiculos', { id: actual.id, patente: actual.patente });
   res.status(204).end();
 });
 
 // ======================= Resumen, opiniones y auditoría =======================
 
-rutasSindicato.get('/resumen', (req, res) => {
+rutasSindicato.get('/resumen', async (req, res) => {
   const hoy = new Date();
   hoy.setHours(0, 0, 0, 0);
   const desde = hoy.toISOString();
   const enRuta = flota.todos();
-  const conductores = sql("SELECT estado, COUNT(*) AS n FROM usuarios WHERE rol = 'conductor' GROUP BY estado").all();
-  const vehiculos = sql('SELECT estado, COUNT(*) AS n FROM vehiculos GROUP BY estado').all();
-  const pagosHoy = sql('SELECT COUNT(*) AS cantidad, COALESCE(SUM(monto), 0) AS total FROM pagos WHERE creado_en >= ?').get(desde);
-  const porTrazado = sql(
+  const conductores = await sql("SELECT estado, COUNT(*) AS n FROM usuarios WHERE rol = 'conductor' GROUP BY estado").all();
+  const vehiculos = await sql('SELECT estado, COUNT(*) AS n FROM vehiculos GROUP BY estado').all();
+  const pagosHoy = await sql('SELECT COUNT(*) AS cantidad, COALESCE(SUM(monto), 0) AS total FROM pagos WHERE creado_en >= ?').get(desde);
+  const porTrazado = await sql(
     `SELECT t.id, t.codigo, t.nombre, t.color,
             (SELECT COUNT(*) FROM vehiculos v WHERE v.trazado_id = t.id AND v.estado = 'validado') AS vehiculos_validados,
             (SELECT COALESCE(SUM(p.monto), 0) FROM pagos p WHERE p.trazado_id = t.id AND p.creado_en >= ?) AS recaudado_hoy
@@ -206,7 +207,7 @@ rutasSindicato.get('/resumen', (req, res) => {
     ocupacion_pct: ocupacion(enRuta),
     conductores: { activos: contar(conductores, 'activo'), pendientes: contar(conductores, 'pendiente'), suspendidos: contar(conductores, 'suspendido') },
     vehiculos: { validados: contar(vehiculos, 'validado'), pendientes: contar(vehiculos, 'pendiente'), suspendidos: contar(vehiculos, 'suspendido') },
-    pasajeros: sql("SELECT COUNT(*) AS n FROM usuarios WHERE rol = 'pasajero'").get().n,
+    pasajeros: (await sql("SELECT COUNT(*) AS n FROM usuarios WHERE rol = 'pasajero'").get()).n,
     pagos_hoy: pagosHoy,
     trazados: porTrazado.map((t) => {
       const vivos = flota.deTrazado(t.id);

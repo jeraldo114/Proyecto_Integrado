@@ -2,7 +2,15 @@
 import './entorno.js';
 import request from 'supertest';
 import { crearApp } from '../../src/app.js';
-import { sql } from '../../src/db/sql.js';
+import { after } from 'node:test';
+import { sql, cerrarSql } from '../../src/db/sql.js';
+import { cerrarNosql } from '../../src/db/nosql.js';
+
+// Al terminar cada archivo se cierran las conexiones (PostgreSQL y MongoDB mantienen vivo el proceso).
+after(async () => {
+  await cerrarNosql();
+  await cerrarSql();
+});
 import { sembrar, CLAVE_DEMO, CUENTAS_DEMO } from '../../src/db/seed.js';
 import { descifrar } from '../../src/lib/cifrado.js';
 import { totp } from '../../src/lib/totp.js';
@@ -19,7 +27,7 @@ export async function prepararApp() {
 export async function entrar(app, email, contrasena = CLAVE_DEMO) {
   const res = await request(app).post('/api/auth/login').send({ email, contrasena });
   if (res.body.mfa_requerido) {
-    const { mfa_secreto } = sql('SELECT mfa_secreto FROM usuarios WHERE email = ?').get(email);
+    const { mfa_secreto } = await sql('SELECT mfa_secreto FROM usuarios WHERE email = ?').get(email);
     const verificado = await request(app)
       .post('/api/auth/mfa')
       .send({ mfa_token: res.body.mfa_token, codigo: totp(descifrar(mfa_secreto)) });
@@ -41,6 +49,6 @@ export function cliente(app, token) {
   };
 }
 
-export const idDe = (email) => sql('SELECT id FROM usuarios WHERE email = ?').get(email).id;
-export const saldoDe = (email) => sql('SELECT saldo FROM billeteras WHERE usuario_id = ?').get(idDe(email)).saldo;
-export const vehiculoDe = (email) => sql('SELECT * FROM vehiculos WHERE conductor_id = ?').get(idDe(email));
+export const idDe = async (email) => (await sql('SELECT id FROM usuarios WHERE email = ?').get(email)).id;
+export const saldoDe = async (email) => (await sql('SELECT saldo FROM billeteras WHERE usuario_id = ?').get(await idDe(email))).saldo;
+export const vehiculoDe = async (email) => sql('SELECT * FROM vehiculos WHERE conductor_id = ?').get(await idDe(email));

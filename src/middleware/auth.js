@@ -11,14 +11,14 @@ import { auditar } from '../services/auditoria.js';
 export const ROLES = Object.freeze({ ADMIN: 'admin', CONDUCTOR: 'conductor', PASAJERO: 'pasajero' });
 
 /** Exige un token de acceso válido en la cabecera Authorization: Bearer <token>. */
-export function autenticar(req, res, next) {
+export async function autenticar(req, res, next) {
   const cabecera = req.get('authorization') ?? '';
   const [esquema, token] = cabecera.split(' ');
   if (esquema !== 'Bearer' || !token) return next(noAutenticado());
   const datos = verificarToken(token, 'acceso');
   // Se consulta el estado actual: una cuenta suspendida pierde el acceso de inmediato,
   // aunque su token todavía no haya expirado.
-  const usuario = sql('SELECT id, nombre, email, rol, estado FROM usuarios WHERE id = ?').get(datos.id);
+  const usuario = await sql('SELECT id, nombre, email, rol, estado FROM usuarios WHERE id = ?').get(datos.id);
   if (!usuario) return next(noAutenticado());
   if (usuario.estado === 'suspendido') return next(prohibido('Tu cuenta está suspendida. Contacta a tu sindicato.'));
   req.usuario = usuario;

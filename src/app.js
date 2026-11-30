@@ -15,6 +15,9 @@ import * as flota from './services/flota.js';
 export function crearApp() {
   const app = express();
   app.disable('x-powered-by');
+  // En Azure la app está detrás del balanceador de App Service: la IP real del usuario viene en
+  // X-Forwarded-For. Sin esto, el límite de intentos contaría a todos los usuarios como una sola IP.
+  if (config.esProduccion) app.set('trust proxy', 1);
 
   // Cabeceras de seguridad. La política de contenido (CSP) solo permite código propio:
   // aunque alguien lograra inyectar un <script>, el navegador no lo ejecutaría (XSS).

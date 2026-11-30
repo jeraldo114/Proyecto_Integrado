@@ -10,7 +10,7 @@ Conductor (teléfono, tema oscuro)
 Pasajero (escritorio)
   ✔ El pasajero ve el mapa con colectivos en vivo
   ✔ El colectivo del conductor aparece con "2 asientos" (HU-01 / HU-02)
-  ✔ Un cambio de cupos llega a la pantalla del pasajero en menos de 3 s (33 ms)
+  ✔ Un cambio de cupos llega a la pantalla del pasajero en menos de 3 s (38 ms)
   ✔ El pasajero paga el pasaje desde su billetera
   ✔ El conductor recibe el aviso del pago al instante
   ✔ El pasajero avisa que espera en su paradero

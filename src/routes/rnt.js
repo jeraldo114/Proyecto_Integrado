@@ -17,18 +17,18 @@ const consultaBusqueda = z.strictObject({
   pagina: z.coerce.number({ error: 'Página inválida' }).int('Página inválida').min(1, 'Página inválida').max(1000, 'Página inválida').default(1),
 });
 
-rutasRnt.get('/resumen', (req, res) => {
-  res.json(resumenRnt());
+rutasRnt.get('/resumen', async (req, res) => {
+  res.json(await resumenRnt());
 });
 
-rutasRnt.get('/comunas', validar({ query: z.strictObject({ region }) }), (req, res) => {
-  res.json({ comunas: comunasDeRegion(req.datos.query.region) });
+rutasRnt.get('/comunas', validar({ query: z.strictObject({ region }) }), async (req, res) => {
+  res.json({ comunas: await comunasDeRegion(req.datos.query.region) });
 });
 
-rutasRnt.get('/recorridos', validar({ query: consultaBusqueda }), (req, res) => {
-  res.json(buscarRecorridos(req.datos.query));
+rutasRnt.get('/recorridos', validar({ query: consultaBusqueda }), async (req, res) => {
+  res.json(await buscarRecorridos(req.datos.query));
 });
 
-rutasRnt.get('/recorridos/:id', validar({ params: paramsId }), (req, res) => {
-  res.json({ recorrido: obtenerRecorrido(req.datos.params.id) });
+rutasRnt.get('/recorridos/:id', validar({ params: paramsId }), async (req, res) => {
+  res.json({ recorrido: await obtenerRecorrido(req.datos.params.id) });
 });

@@ -5,7 +5,7 @@
 import { prepararApp, entrar, cliente, CUENTAS_DEMO } from '../ayuda/app.js';
 import { test, describe, before } from 'node:test';
 import assert from 'node:assert/strict';
-import { sql } from '../../src/db/sql.js';
+import { sql, motor } from '../../src/db/sql.js';
 import { cargarRnt, normalizarBusqueda } from '../../src/services/rnt.js';
 
 let app;
@@ -14,20 +14,20 @@ let sindicato;
 let conductor;
 before(async () => {
   app = await prepararApp();
-  cargarRnt();
+  (await cargarRnt());
   pasajero = cliente(app, await entrar(app, CUENTAS_DEMO.pasajero));
   sindicato = cliente(app, await entrar(app, CUENTAS_DEMO.admin));
   conductor = cliente(app, await entrar(app, CUENTAS_DEMO.conductor));
 });
 
 describe('Carga del registro en la base relacional', () => {
-  test('se cargan los 1.617 servicios, 3.169 recorridos y 122.904 tramos de calle del Excel', () => {
-    const fila = sql(`SELECT (SELECT COUNT(*) FROM servicios_rnt) AS s, (SELECT COUNT(*) FROM recorridos_rnt) AS r, (SELECT COUNT(*) FROM calles_rnt) AS c`).get();
+  test('se cargan los 1.617 servicios, 3.169 recorridos y 122.904 tramos de calle del Excel', async () => {
+    const fila = (await sql(`SELECT (SELECT COUNT(*) FROM servicios_rnt) AS s, (SELECT COUNT(*) FROM recorridos_rnt) AS r, (SELECT COUNT(*) FROM calles_rnt) AS c`).get());
     assert.deepEqual({ ...fila }, { s: 1617, r: 3169, c: 122904 });
   });
 
-  test('cargar dos veces no duplica nada (la carga es idempotente)', () => {
-    const resumen = cargarRnt();
+  test('cargar dos veces no duplica nada (la carga es idempotente)', async () => {
+    const resumen = (await cargarRnt());
     assert.equal(resumen.recorridos, 3169);
     assert.equal(resumen.tramos, 122904);
   });
@@ -40,23 +40,29 @@ describe('Carga del registro en la base relacional', () => {
     assert.match(res.body.fuente, /julio 2026/);
   });
 
-  test('no guarda datos personales: solo hay datos del servicio y del recorrido', () => {
-    const columnas = ['servicios_rnt', 'recorridos_rnt', 'calles_rnt'].flatMap((t) => sql(`PRAGMA table_info(${t})`).all().map((c) => c.name));
+  test('no guarda datos personales: solo hay datos del servicio y del recorrido', async () => {
+    const columnas = [];
+    for (const t of ['servicios_rnt', 'recorridos_rnt', 'calles_rnt']) {
+      const filas = motor === 'postgres'
+        ? await sql('SELECT column_name AS name FROM information_schema.columns WHERE table_name = ?').all(t)
+        : await sql(`PRAGMA table_info(${t})`).all();
+      columnas.push(...filas.map((c) => c.name));
+    }
     for (const prohibida of ['rut', 'nombre_responsable', 'telefono', 'email', 'domicilio', 'nombre_conductor']) {
       assert.ok(!columnas.includes(prohibida), `no debería existir la columna ${prohibida}`);
     }
   });
 
-  test('las Ñ que el Excel traía como "?" quedan corregidas', () => {
-    assert.equal(sql("SELECT COUNT(*) AS n FROM calles_rnt WHERE calle LIKE '%?%' OR comuna LIKE '%?%'").get().n, 0);
-    assert.ok(sql("SELECT COUNT(*) AS n FROM calles_rnt WHERE comuna = 'Ñuñoa'").get().n > 0);
-    assert.ok(sql("SELECT COUNT(*) AS n FROM calles_rnt WHERE calle = 'VICUÑA MACKENNA'").get().n > 0);
+  test('las Ñ que el Excel traía como "?" quedan corregidas', async () => {
+    assert.equal((await sql("SELECT COUNT(*) AS n FROM calles_rnt WHERE calle LIKE '%?%' OR comuna LIKE '%?%'").get()).n, 0);
+    assert.ok((await sql("SELECT COUNT(*) AS n FROM calles_rnt WHERE comuna = 'Ñuñoa'").get()).n > 0);
+    assert.ok((await sql("SELECT COUNT(*) AS n FROM calles_rnt WHERE calle = 'VICUÑA MACKENNA'").get()).n > 0);
   });
 
-  test('la base impide un sentido inválido o un orden repetido (CHECK y UNIQUE)', () => {
-    const recorrido = sql('SELECT id FROM recorridos_rnt LIMIT 1').get().id;
-    assert.throws(() => sql("INSERT INTO calles_rnt (recorrido_id, orden, sentido, calle, calle_busqueda, comuna) VALUES (?, 9999, 'DIAGONAL', 'X', 'X', 'Y')").run(recorrido), /CHECK/);
-    assert.throws(() => sql("INSERT INTO calles_rnt (recorrido_id, orden, sentido, calle, calle_busqueda, comuna) VALUES (?, 1, 'IDA', 'X', 'X', 'Y')").run(recorrido), /UNIQUE/);
+  test('la base impide un sentido inválido o un orden repetido (CHECK y UNIQUE)', async () => {
+    const recorrido = (await sql('SELECT id FROM recorridos_rnt LIMIT 1').get()).id;
+    await assert.rejects(async () => sql("INSERT INTO calles_rnt (recorrido_id, orden, sentido, calle, calle_busqueda, comuna) VALUES (?, 9999, 'DIAGONAL', 'X', 'X', 'Y')").run(recorrido), /check/i);
+    await assert.rejects(async () => sql("INSERT INTO calles_rnt (recorrido_id, orden, sentido, calle, calle_busqueda, comuna) VALUES (?, 1, 'IDA', 'X', 'X', 'Y')").run(recorrido), /unique/i);
   });
 });
 
@@ -102,7 +108,7 @@ describe('Búsqueda de recorridos autorizados', () => {
     const res = await pasajero.get(`/rnt/recorridos?calle=${encodeURIComponent("x' OR '1'='1")}`);
     assert.equal(res.status, 200);
     assert.equal(res.body.total, 0);
-    assert.equal(sql('SELECT COUNT(*) AS n FROM recorridos_rnt').get().n, 3169);
+    assert.equal((await sql('SELECT COUNT(*) AS n FROM recorridos_rnt').get()).n, 3169);
   });
 
   test('rechaza filtros inválidos (400): región 17, calle de 2 letras, página 0 o campos desconocidos', async () => {
@@ -116,7 +122,7 @@ describe('Búsqueda de recorridos autorizados', () => {
     const res = await pasajero.get('/rnt/comunas?region=13');
     assert.equal(res.status, 200);
     assert.ok(res.body.comunas.includes('Puente Alto'));
-    assert.deepEqual(res.body.comunas, [...new Set(res.body.comunas)].sort((a, b) => (a < b ? -1 : 1)));
+    assert.deepEqual(res.body.comunas, [...new Set(res.body.comunas)].sort((a, b) => a.localeCompare(b, 'es')));
   });
 });
 
