@@ -32,7 +32,7 @@ Con eso nos quedó claro que la tecnología vale poco si no entiende a quien la 
 La app funciona de dos maneras, con el mismo código:
 
 - **En tu computador (desarrollo):** con bases de datos locales que vienen incluidas (SQLite y NeDB), datos de demostración y un simulador que mueve 7 colectivos de ejemplo. No hay que instalar nada más.
-- **En la nube (producción):** con **PostgreSQL** en Azure y **MongoDB** en Atlas, sin simulaciones: los colectivos se ven con el GPS real del teléfono del conductor. Cómo dejarla publicada, paso a paso: [docs/despliegue-azure.md](docs/despliegue-azure.md).
+- **En la nube (producción):** con **PostgreSQL** y **Cosmos DB for MongoDB**, ambos en Azure, sin simulaciones: los colectivos se ven con el GPS real del teléfono del conductor. Cómo dejarla publicada, paso a paso: [docs/despliegue-azure.md](docs/despliegue-azure.md).
 
 Para correrla en tu computador solo necesitas [Node.js](https://nodejs.org) 22.13 o superior (nosotros la probamos con la 24).
 
@@ -210,7 +210,7 @@ Una plataforma así maneja dos tipos de información muy distintos, y cada uno p
 - **La plata necesita rigor.** Usuarios, trazados, vehículos, turnos, billeteras y pagos van en una base **relacional**, con claves foráneas, restricciones `CHECK` y `UNIQUE`, y transacciones ACID. Por ejemplo, la base no deja que un saldo quede negativo, aunque la aplicación se equivoque.
 - **El GPS es mucho volumen y vive poco.** La telemetría, la auditoría, las opiniones y los avisos de parada van en una base **documental**, como documentos JSON flexibles que se borran solos cuando vencen.
 
-En producción la base relacional es **PostgreSQL** (Azure Database for PostgreSQL) y la documental es **MongoDB** (Atlas). La app elige el motor según la configuración: si existen `DATABASE_URL` y `MONGODB_URI` usa los de la nube; si no, usa SQLite y NeDB en la carpeta `data/`, para que cualquiera pueda probarla sin instalar servidores. El código de los servicios es el mismo para ambos, y `src/db/schema.postgres.sql` crea las tablas solo en el primer arranque.
+En producción la base relacional es **PostgreSQL** (Azure Database for PostgreSQL) y la documental es **MongoDB**: en la nube, Azure Cosmos DB for MongoDB. La app elige el motor según la configuración: si existen `DATABASE_URL` y `MONGODB_URI` usa los de la nube; si no, usa SQLite y NeDB en la carpeta `data/`, para que cualquiera pueda probarla sin instalar servidores. El código de los servicios es el mismo para ambos, y `src/db/schema.postgres.sql` crea las tablas solo en el primer arranque.
 
 ## Seguridad
 

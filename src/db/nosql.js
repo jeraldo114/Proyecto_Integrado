@@ -23,7 +23,7 @@ let clienteMongo = null;
 let baseMongo = null;
 async function conectarMongo() {
   const { MongoClient } = await import('mongodb');
-  clienteMongo = new MongoClient(config.mongo.uri, { maxPoolSize: 10, serverSelectionTimeoutMS: 10_000 }); // TLS lo exige la URI de Atlas
+  clienteMongo = new MongoClient(config.mongo.uri, { maxPoolSize: 10, serverSelectionTimeoutMS: 10_000 }); // TLS lo exige la URI (Cosmos DB o Atlas)
   await clienteMongo.connect();
   baseMongo = clienteMongo.db(config.mongo.base);
 }
@@ -76,7 +76,16 @@ function coleccionMongo(nombre) {
       const opciones = {};
       if (expireAfterSeconds !== undefined) opciones.expireAfterSeconds = expireAfterSeconds; // TTL nativo de MongoDB
       if (unique) opciones.unique = true;
-      return (await col()).createIndex({ [fieldName]: 1 }, opciones);
+      try {
+        return await (await col()).createIndex({ [fieldName]: 1 }, opciones);
+      } catch (e) {
+        // Azure Cosmos DB for MongoDB solo acepta TTL sobre su campo interno _ts. Ahí el índice
+        // queda normal y los documentos vencidos los borra purgarVencidosNosql (cada 10 minutos).
+        if (expireAfterSeconds === undefined) throw e;
+        console.warn(`[nosql] ${nombre}.${fieldName}: el motor no acepta este índice TTL; se usará la limpieza periódica`);
+        delete opciones.expireAfterSeconds;
+        return (await col()).createIndex({ [fieldName]: 1 }, opciones);
+      }
     },
     async indiceGeografico(campo) { return (await col()).createIndex({ [campo]: '2dsphere' }); },
   };
@@ -118,7 +127,7 @@ export const nosqlLista = Promise.all([
 
 /**
  * Borra los documentos que superaron su plazo de retención (minimización de datos).
- * MongoDB ya lo hace solo con sus índices TTL; NeDB lo necesita explícitamente.
+ * MongoDB ya lo hace solo con sus índices TTL; NeDB y Cosmos DB lo necesitan explícitamente.
  */
 export async function purgarVencidosNosql(ahora = Date.now()) {
   const limiteTelemetria = new Date(ahora - config.tiempoReal.retencionTelemetriaHoras * 3600 * 1000);

@@ -5,6 +5,7 @@
  */
 import { auditoria } from '../db/nosql.js';
 import { config } from '../config.js';
+import { ipCliente } from '../lib/ip.js';
 
 export function auditar(req, accion, recurso, detalle = {}) {
   const documento = {
@@ -12,7 +13,7 @@ export function auditar(req, accion, recurso, detalle = {}) {
     recurso,
     actor: req?.usuario ? { id: req.usuario.id, rol: req.usuario.rol, nombre: req.usuario.nombre } : null,
     detalle,
-    ip: req?.ip ?? null,
+    ip: req ? ipCliente(req) || null : null,
     ts: new Date(),
   };
   // No bloquea la respuesta al usuario; si falla, se informa en el servidor.

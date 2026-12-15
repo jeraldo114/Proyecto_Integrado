@@ -118,10 +118,10 @@ Task,,,,Capa de datos con dos motores,Done,Conatacoch\Sprint 6 · Nube y evaluac
 Task,,,,Esquema PostgreSQL ejecutable,Done,Conatacoch\Sprint 6 · Nube y evaluación final (23 nov-4 dic),Gustavo Rojas,,,5,0,Development,,
 Task,,,,Pago atómico sin depender del motor,Done,Conatacoch\Sprint 6 · Nube y evaluación final (23 nov-4 dic),Matías Jeraldo,,,3,0,Development,,
 Task,,,,Carga del RNT en lotes,Done,Conatacoch\Sprint 6 · Nube y evaluación final (23 nov-4 dic),Gustavo Rojas,,,3,0,Development,,
-Product Backlog Item,,,Como equipo queremos la base documental en MongoDB,,Done,Conatacoch\Sprint 6 · Nube y evaluación final (23 nov-4 dic),,5,1,,,,La app usa MongoDB Atlas con TTL e índice geográfico cuando existe MONGODB_URI,Sprint 6
+Product Backlog Item,,,Como equipo queremos la base documental en MongoDB,,Done,Conatacoch\Sprint 6 · Nube y evaluación final (23 nov-4 dic),,5,1,,,,La app usa MongoDB (Azure Cosmos DB en la nube) con expiración automática cuando existe MONGODB_URI,Sprint 6
 Task,,,,Adaptador MongoDB con la interfaz de NeDB,Done,Conatacoch\Sprint 6 · Nube y evaluación final (23 nov-4 dic),Gustavo Rojas,,,6,0,Development,,
 Task,,,,Índices TTL y 2dsphere,Done,Conatacoch\Sprint 6 · Nube y evaluación final (23 nov-4 dic),Gustavo Rojas,,,2,0,Development,,
-Product Backlog Item,,,Como equipo queremos la app publicada en Azure con HTTPS y sin simulaciones,,Committed,Conatacoch\Sprint 6 · Nube y evaluación final (23 nov-4 dic),,5,1,,,,App Service + PostgreSQL + Atlas; sin cuentas de demostración ni simulador en producción,Sprint 6
+Product Backlog Item,,,Como equipo queremos la app publicada en Azure con HTTPS y sin simulaciones,,Committed,Conatacoch\Sprint 6 · Nube y evaluación final (23 nov-4 dic),,5,1,,,,App Service + PostgreSQL + Cosmos DB; sin cuentas de demostración ni simulador en producción,Sprint 6
 Task,,,,Guía de despliegue en Azure,In Progress,Conatacoch\Sprint 6 · Nube y evaluación final (23 nov-4 dic),Francisco Soto,,,4,4,Documentation,,
 Task,,,,Configuración de producción y cuenta del sindicato,In Progress,Conatacoch\Sprint 6 · Nube y evaluación final (23 nov-4 dic),Matías Jeraldo,,,3,3,Development,,
 Task,,,,Crear recursos en Azure for Students,In Progress,Conatacoch\Sprint 6 · Nube y evaluación final (23 nov-4 dic),Francisco Soto,,,3,3,Documentation,,

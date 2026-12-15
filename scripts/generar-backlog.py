@@ -118,9 +118,9 @@ BACKLOG = [
         ('Bases de datos en la nube', [
             ('Como equipo queremos la base relacional en PostgreSQL administrado', 'La app usa PostgreSQL con TLS cuando existe DATABASE_URL; mismas pruebas pasan en ambos motores', 6, 8, 1, 'Done',
              [('Capa de datos con dos motores', M, 10), ('Esquema PostgreSQL ejecutable', G, 5), ('Pago atómico sin depender del motor', M, 3), ('Carga del RNT en lotes', G, 3)]),
-            ('Como equipo queremos la base documental en MongoDB', 'La app usa MongoDB Atlas con TTL e índice geográfico cuando existe MONGODB_URI', 6, 5, 1, 'Done',
+            ('Como equipo queremos la base documental en MongoDB', 'La app usa MongoDB (Azure Cosmos DB en la nube) con expiración automática cuando existe MONGODB_URI', 6, 5, 1, 'Done',
              [('Adaptador MongoDB con la interfaz de NeDB', G, 6), ('Índices TTL y 2dsphere', G, 2)]),
-            ('Como equipo queremos la app publicada en Azure con HTTPS y sin simulaciones', 'App Service + PostgreSQL + Atlas; sin cuentas de demostración ni simulador en producción', 6, 5, 1, 'Committed',
+            ('Como equipo queremos la app publicada en Azure con HTTPS y sin simulaciones', 'App Service + PostgreSQL + Cosmos DB; sin cuentas de demostración ni simulador en producción', 6, 5, 1, 'Committed',
              [('Guía de despliegue en Azure', F, 4), ('Configuración de producción y cuenta del sindicato', M, 3), ('Crear recursos en Azure for Students', F, 3), ('Publicar desde GitHub y verificar', M, 2)]),
         ]),
     ]),

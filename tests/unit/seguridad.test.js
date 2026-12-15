@@ -7,6 +7,7 @@ import { cifrar, descifrar, indiceCiego, sha256, igualSeguro, tokenAleatorio } f
 import { base32Codificar, base32Decodificar, hotp, totp, verificarTotp, generarSecreto, uriOtpauth } from '../../src/lib/totp.js';
 import { firmarAcceso, firmarMfaPendiente, verificarToken } from '../../src/services/sesiones.js';
 import { config } from '../../src/config.js';
+import { ipCliente } from '../../src/lib/ip.js';
 
 describe('Cifrado AES-256-GCM de datos personales', () => {
   test('lo que se cifra se puede descifrar', () => {
@@ -133,5 +134,18 @@ describe('Tokens de sesión (JWT)', () => {
   test('un token de verificación (MFA) no sirve como token de acceso', () => {
     assert.throws(() => verificarToken(firmarMfaPendiente(usuario), 'acceso'));
     assert.equal(verificarToken(firmarMfaPendiente(usuario), 'mfa').id, 7);
+  });
+});
+
+describe('IP real del usuario detrás del proxy de Azure', () => {
+  test('quita el puerto que agrega App Service, para que el límite de intentos cuente por persona', () => {
+    assert.equal(ipCliente({ ip: '48.221.10.88:16706' }), '48.221.10.88');
+    assert.equal(ipCliente({ ip: '[2800:150:1::5]:443' }), '2800:150:1::5');
+  });
+
+  test('deja igual una IP sin puerto', () => {
+    assert.equal(ipCliente({ ip: '200.1.2.3' }), '200.1.2.3');
+    assert.equal(ipCliente({ ip: '::ffff:127.0.0.1' }), '::ffff:127.0.0.1');
+    assert.equal(ipCliente({}), '');
   });
 });
