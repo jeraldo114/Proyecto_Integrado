@@ -28,7 +28,7 @@ describe('Cabeceras de seguridad y archivos de la interfaz', () => {
   test('envía las cabeceras defensivas y oculta la tecnología del servidor', async () => {
     const res = await request(app).get('/');
     assert.equal(res.headers['x-content-type-options'], 'nosniff');
-    assert.equal(res.headers['referrer-policy'], 'no-referrer');
+    assert.equal(res.headers['referrer-policy'], 'strict-origin-when-cross-origin');
     assert.ok(res.headers['strict-transport-security']);
     assert.match(res.headers['permissions-policy'], /camera=\(\)/);
     assert.equal(res.headers['x-powered-by'], undefined);

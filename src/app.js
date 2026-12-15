@@ -29,7 +29,7 @@ export function crearApp() {
           defaultSrc: ["'self'"],
           scriptSrc: ["'self'"],
           styleSrc: ["'self'"],
-          imgSrc: ["'self'", 'data:', 'https://*.tile.openstreetmap.org'],
+          imgSrc: ["'self'", 'data:', 'https://tile.openstreetmap.org'],
           fontSrc: ["'self'"],
           connectSrc: ["'self'", 'ws:', 'wss:'],
           objectSrc: ["'none'"],
@@ -39,7 +39,8 @@ export function crearApp() {
         },
       },
       crossOriginEmbedderPolicy: false,
-      referrerPolicy: { policy: 'no-referrer' },
+      // OpenStreetMap exige saber desde qué sitio se piden los mapas: se envía solo el dominio, nunca la ruta.
+      referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
     }),
   );
   app.use((req, res, next) => {

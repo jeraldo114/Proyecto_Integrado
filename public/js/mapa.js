@@ -9,7 +9,7 @@ const L = window.L;
 
 export function crearMapa(contenedor) {
   const mapa = L.map(contenedor, { zoomControl: true, attributionControl: true, zoomSnap: 0.5 });
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19,
     attribution: '© OpenStreetMap',
   }).addTo(mapa);
